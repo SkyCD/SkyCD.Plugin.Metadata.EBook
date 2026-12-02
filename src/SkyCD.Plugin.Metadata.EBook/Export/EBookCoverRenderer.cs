@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using SkyCD.Plugin.Metadata.EBook.Exceptions;
 using SkyCD.Plugin.Metadata.EBook.Models;
+using SkyCD.Plugin.Metadata.EBook.Parsing;
 using SkyCD.Plugin.Preview.Export;
 
 namespace SkyCD.Plugin.Metadata.EBook.Export;
@@ -20,6 +21,11 @@ internal static class EBookCoverRenderer
         ArgumentNullException.ThrowIfNull(cover);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(coverSize);
         ArgumentNullException.ThrowIfNull(options);
+
+        if (!EBookSignature.IsImage(cover))
+        {
+            return SvgCoverRenderer.Render(cover, coverSize, options, cancellationToken);
+        }
 
         return CoverImageRenderer.Render(
             cover,

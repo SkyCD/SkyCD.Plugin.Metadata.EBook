@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using SkiaSharp;
@@ -28,6 +29,59 @@ public sealed class EBookCoverPluginTests
         Assert.Equal(200, Math.Max(cover.Width, cover.Height));
         Assert.Equal(133, cover.Width);
         Assert.Equal(200, cover.Height);
+    }
+
+    [Theory]
+    [InlineData("front.svg", 70, 50)]
+    [InlineData("front-art", 250, 100)]
+    public async Task Epub3SvgCover_IsRenderedAtTheConfiguredSize(string href, int maximumEdge, int expectedWidth)
+    {
+        const string svg = """
+            <svg xmlns="http://www.w3.org/2000/svg" width="100" height="140" viewBox="0 0 100 140">
+              <rect width="100" height="140" fill="navy"/>
+              <circle cx="50" cy="50" r="20" fill="yellow"/>
+            </svg>
+            """;
+        var book = EpubWithSvgCover(href, svg);
+
+        var result = await EBookFixtures.GenerateCoverAsync(
+            book, EBookFixtures.Settings(extractCovers: true, coverSize: maximumEdge.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+
+        var artifact = Assert.Single(result.Artifacts);
+        Assert.Equal("image/jpeg", artifact.ContentType);
+        using var cover = EBookFixtures.Decode(artifact.Data);
+        Assert.Equal(expectedWidth, cover.Width);
+        Assert.Equal(Math.Min(140, maximumEdge), cover.Height);
+        var backdrop = cover.GetPixel(2, 2);
+        Assert.True(backdrop.Blue > 80 && backdrop.Red < 30);
+        var circle = cover.GetPixel(cover.Width / 2, cover.Height * 5 / 14);
+        Assert.True(circle.Red > 200 && circle.Green > 200 && circle.Blue < 50);
+    }
+
+    [Theory]
+    [InlineData("<svg xmlns=\"http://www.w3.org/2000/svg\">")]
+    [InlineData("<html xmlns=\"http://www.w3.org/1999/xhtml\" />")]
+    [InlineData("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100000\" height=\"100000\"><rect width=\"100000\" height=\"100000\" /></svg>")]
+    public async Task InvalidOrOversizedSvgCover_YieldsAnEmptyArtifactList(string svg)
+    {
+        var result = await EBookFixtures.GenerateCoverAsync(EpubWithSvgCover("cover.svg", svg));
+
+        Assert.Empty(result.Artifacts);
+    }
+
+    private static byte[] EpubWithSvgCover(string href, string svg)
+    {
+        var opf = $$"""
+            <package xmlns="http://www.idpf.org/2007/opf" version="3.0">
+              <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+                <dc:title>SVG cover</dc:title>
+              </metadata>
+              <manifest>
+                <item id="cover" href="{{href}}" media-type="image/svg+xml" properties="cover-image"/>
+              </manifest>
+            </package>
+            """;
+        return EBookFixtures.Epub(opf, cover: Encoding.UTF8.GetBytes(svg), coverPath: "OEBPS/" + href);
     }
 
     [Fact]

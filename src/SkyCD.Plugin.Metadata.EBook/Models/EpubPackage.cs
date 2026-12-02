@@ -97,7 +97,7 @@ internal sealed class EpubPackage
     /// <c>meta name="cover"</c> id, then a guide reference that points at an image. A guide reference to a
     /// wrapper page is not a cover image and is skipped rather than guessed at.
     /// </summary>
-    public string? FindCoverHref()
+    public (string Href, string? MediaType)? FindCover()
     {
         var propertyCover = Manifest.FirstOrDefault(item =>
             item.Properties is not null &&
@@ -105,7 +105,7 @@ internal sealed class EpubPackage
                 .Contains(ImageCoverProperty, StringComparer.OrdinalIgnoreCase));
         if (propertyCover is not null)
         {
-            return propertyCover.Href;
+            return (propertyCover.Href, propertyCover.MediaType);
         }
 
         var idCover = CoverId is null
@@ -114,7 +114,7 @@ internal sealed class EpubPackage
                 ?? Manifest.FirstOrDefault(item => string.Equals(item.Id, CoverId, StringComparison.OrdinalIgnoreCase));
         if (idCover is not null)
         {
-            return idCover.Href;
+            return (idCover.Href, idCover.MediaType);
         }
 
         if (GuideCoverHref is null)
@@ -125,10 +125,10 @@ internal sealed class EpubPackage
         var referenced = Manifest.FirstOrDefault(item => item.Href == GuideCoverHref);
         if (referenced is not null)
         {
-            return IsImageType(referenced) ? referenced.Href : null;
+            return IsImageType(referenced) ? (referenced.Href, referenced.MediaType) : null;
         }
 
-        return HasImageExtension(GuideCoverHref) ? GuideCoverHref : null;
+        return HasImageExtension(GuideCoverHref) ? (GuideCoverHref, null) : null;
     }
 
     private static bool IsImageType(ManifestItem item) =>
@@ -137,7 +137,7 @@ internal sealed class EpubPackage
     private static bool HasImageExtension(string href)
     {
         var extension = System.IO.Path.GetExtension(href);
-        return extension.Length > 0 && new[] { ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp" }
+        return extension.Length > 0 && new[] { ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".svg" }
             .Contains(extension, StringComparer.OrdinalIgnoreCase);
     }
 
