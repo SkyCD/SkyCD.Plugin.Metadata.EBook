@@ -153,8 +153,7 @@ internal static class EpubReader
         EBookPluginOptions options,
         CancellationToken cancellationToken)
     {
-        var href = package.FindCoverHref();
-        if (href is null)
+        if (package.FindCover() is not { } cover)
         {
             return null;
         }
@@ -162,7 +161,7 @@ internal static class EpubReader
         string path;
         try
         {
-            path = ResolveHref(packagePath, href);
+            path = ResolveHref(packagePath, cover.Href);
         }
         catch (EBookDecodeException)
         {
@@ -177,7 +176,9 @@ internal static class EpubReader
         }
 
         var data = await ReadEntryAsync(entry, options.MaxCoverBytes, cancellationToken).ConfigureAwait(false);
-        return EBookSignature.IsImage(data) ? data : null;
+        var isSvg = string.Equals(cover.MediaType, "image/svg+xml", StringComparison.OrdinalIgnoreCase)
+                    || path.EndsWith(".svg", StringComparison.OrdinalIgnoreCase);
+        return data.Length > 0 && (isSvg || EBookSignature.IsImage(data)) ? data : null;
     }
 
     /// <summary>

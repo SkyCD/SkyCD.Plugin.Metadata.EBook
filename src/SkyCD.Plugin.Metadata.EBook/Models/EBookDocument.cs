@@ -33,7 +33,7 @@ internal sealed class EBookDocument
 
     public bool IsProtected { get; init; }
 
-    /// <summary>The embedded cover exactly as the book stored it, already checked to be a decodable image.</summary>
+    /// <summary>The embedded cover exactly as the book stored it, pending image decoding.</summary>
     public byte[]? Cover { get; init; }
 
     public static EBookDocument HeaderOnly(string container, string format) =>
