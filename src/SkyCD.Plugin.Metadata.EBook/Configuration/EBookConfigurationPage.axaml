@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:input="clr-namespace:SkyCD.UI.Controls.Inputs;assembly=SkyCD.UI"
         x:Class="SkyCD.Plugin.Metadata.EBook.Configuration.EBookConfigurationPage">
     <StackPanel Spacing="{DynamicResource SkySpaceSm}">
         <CheckBox x:Name="CollectionEnabledCheckBox"
@@ -23,11 +24,7 @@
                            Increment="16"
                            FormatString="0" />
         </StackPanel>
-        <StackPanel Spacing="{DynamicResource SkySpaceXxs}">
-            <TextBlock
-                       Text="Supported extensions (semicolon separated)"
-                       FontWeight="SemiBold" />
-            <TextBox x:Name="ExtensionsTextBox" />
-        </StackPanel>
+        <input:LabeledTextBox Label="Supported extensions (semicolon separated)"
+                              x:Name="ExtensionsTextBox" />
     </StackPanel>
 </UserControl>

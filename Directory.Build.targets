@@ -10,9 +10,9 @@
         <ItemGroup>
             <TfmSpecificPackageFile Include="$(TargetDir)$(AssemblyName).deps.json;$(TargetDir)*NOTICE.txt"
                                     PackagePath="lib/$(TargetFramework)/" />
-            <!-- SkyCD supplies the SDK and Avalonia control types used in configuration pages. -->
+            <!-- SkyCD supplies the SDK, UI, and their runtime dependencies used in configuration pages. -->
             <TfmSpecificPackageFile Include="$(TargetDir)*.dll"
-                                    Exclude="$(TargetPath);$(TargetDir)SkyCD.SDK.dll;$(TargetDir)Avalonia*.dll;$(TargetDir)OpenCvSharpExtern.dll;$(TargetDir)opencv_videoio_ffmpeg*.dll"
+                                    Exclude="$(TargetPath);$(TargetDir)SkyCD.SDK.dll;$(TargetDir)SkyCD.UI.dll;$(TargetDir)SkyCD.Formatting.dll;$(TargetDir)SkyCD.Resource.Icons.Lobe.dll;$(TargetDir)IconPacks.Avalonia*.dll;$(TargetDir)Humanizer.dll;$(TargetDir)I18Next.Net*.dll;$(TargetDir)SmartFormat.dll;$(TargetDir)YamlDotNet.dll;$(TargetDir)ZString.dll;$(TargetDir)Avalonia*.dll;$(TargetDir)OpenCvSharpExtern.dll;$(TargetDir)opencv_videoio_ffmpeg*.dll"
                                     PackagePath="lib/$(TargetFramework)/" />
             <!-- Ship desktop assets and portable fallbacks. Static libraries and debug symbols are build inputs. -->
             <PluginRuntimeFile Include="$(TargetDir)runtimes/**/*"
