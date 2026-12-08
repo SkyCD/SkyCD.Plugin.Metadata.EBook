@@ -7,9 +7,9 @@
         <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]"/>
     </ItemGroup>
     <ItemGroup>
-        <!-- MIT: decodes the embedded cover and encodes the bounded thumbnail. SkiaSharp is already used by
-             SkyCD.Plugin.Metadata.Image, SkyCD.Plugin.Metadata.Rtf and SkyCD.Plugin.Metadata.EComic, so the license evaluation is
-             shared (see docs/plugins/ebook.md). -->
+        <PackageReference Include="SkyCD.Plugin.Imaging" Version="0.1.0" GeneratePathProperty="true"/>
+        <None Include="$(PkgSkyCD_Plugin_Imaging)/LICENSE" Link="SkyCD.Plugin.Imaging.NOTICE.txt"
+              CopyToOutputDirectory="PreserveNewest" Pack="false" Condition="'$(PkgSkyCD_Plugin_Imaging)' != ''"/>
         <PackageReference Include="SkiaSharp" Version="3.119.4"/>
         <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="3.119.4"/>
         <PackageReference Include="SkiaSharp.NativeAssets.macOS" Version="3.119.4"/>

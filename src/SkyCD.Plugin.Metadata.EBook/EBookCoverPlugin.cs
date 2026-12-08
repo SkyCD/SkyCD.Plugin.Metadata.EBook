@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Configuration;
 using SkyCD.SDK.Capabilities.Media;
+using SkyCD.Plugin.Imaging.Exceptions;
 using SkyCD.Plugin.Metadata.EBook.Exceptions;
 using SkyCD.Plugin.Metadata.EBook.Export;
 using SkyCD.Plugin.Metadata.EBook.Models;
@@ -94,7 +95,7 @@ public sealed class EBookCoverPlugin : IMediaPreviewCapability, IPluginSettingsC
         {
             thumbnail = EBookCoverRenderer.Render(cover, current.CoverSize, options, cancellationToken);
         }
-        catch (EBookCoverException)
+        catch (Exception exception) when (exception is EBookCoverException or ImageRenderingException)
         {
             progress?.Report(new MediaProgress(1));
             return new MediaPreviewResult([]);
