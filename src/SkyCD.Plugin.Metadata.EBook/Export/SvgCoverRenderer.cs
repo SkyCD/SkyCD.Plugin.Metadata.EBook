@@ -63,7 +63,8 @@ internal static class SvgCoverRenderer
         cancellationToken.ThrowIfCancellationRequested();
 
         using var snapshot = surface.Snapshot();
-        return PreviewArtifactEncoder.EncodeJpeg(snapshot, options.JpegQuality)
+        using var encoded = snapshot.Encode(SKEncodedImageFormat.Jpeg, options.JpegQuality);
+        return encoded?.ToArray()
                ?? throw new EBookCoverException("the SVG cover could not be encoded");
     }
 
