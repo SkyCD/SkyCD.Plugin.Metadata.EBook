@@ -5,7 +5,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Media;
-using SkyCD.Plugin.EncodingProfiles;
+using SkyCD.Text.Encodings;
 using SkyCD.Plugin.Metadata.EBook.Exceptions;
 using SkyCD.Plugin.Metadata.EBook.Models;
 
