@@ -3,7 +3,7 @@ using System.Threading;
 using SkyCD.Plugin.Metadata.EBook.Exceptions;
 using SkyCD.Plugin.Metadata.EBook.Models;
 using SkyCD.Plugin.Metadata.EBook.Parsing;
-using SkyCD.Plugin.Preview.Export;
+using SkyCD.Plugin.Imaging;
 
 namespace SkyCD.Plugin.Metadata.EBook.Export;
 
@@ -33,7 +33,6 @@ internal static class EBookCoverRenderer
             options.MaxCoverPixels,
             options.JpegQuality,
             "the cover",
-            message => new EBookCoverException(message),
             cancellationToken);
     }
 

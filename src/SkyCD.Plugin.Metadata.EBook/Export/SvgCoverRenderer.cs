@@ -6,7 +6,7 @@ using SkiaSharp;
 using SkyCD.Plugin.Metadata.EBook.Exceptions;
 using SkyCD.Plugin.Metadata.EBook.Models;
 using SkyCD.Plugin.Metadata.EBook.Parsing;
-using SkyCD.Plugin.Preview.Export;
+using SkyCD.Plugin.Imaging;
 using Svg;
 using Svg.Model.Services;
 using Svg.Skia;
