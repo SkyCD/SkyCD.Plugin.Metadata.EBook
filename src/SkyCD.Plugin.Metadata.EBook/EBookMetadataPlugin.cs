@@ -22,8 +22,29 @@ namespace SkyCD.Plugin.Metadata.EBook;
 /// book. The catalogued file name is never rewritten here; the preferred name travels as metadata and the
 /// host decides how to present it.
 /// </remarks>
-public sealed class EBookMetadataPlugin : IMediaMetadataCapability, IPluginSettingsConsumer
+public sealed class EBookMetadataPlugin : IMetadataGatherer, IPluginSettingsConsumer
 {
+    public string SourceId => Descriptor.Schema.Id;
+    public string DisplayName => "E Book Metadata";
+    public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
+    public MediaDescriptor FileDescriptor => Descriptor;
+
+    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input) =>
+        input.File is not null && input.FileSource is not null;
+
+    Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
+        IDictionary<string, string> properties, CancellationToken cancellationToken) =>
+        Task.FromResult(MetadataGatheringResult.Success(SourceId, null, NoFacts));
+
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
+        IDictionary<string, string> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
+    {
+        var data = await ExtractAsync(input.File!, input.FileSource!, input.Progress, cancellationToken).ConfigureAwait(false);
+        return new MetadataGatheringResult(SourceId, null, true, NoFacts, null) { Extraction = data };
+    }
+
+    private static readonly IReadOnlyDictionary<string, string> NoFacts = new Dictionary<string, string>();
+
     private const int ProviderPriority = 10;
 
     private readonly EBookPluginOptions options;
