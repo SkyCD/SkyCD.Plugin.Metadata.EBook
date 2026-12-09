@@ -18,13 +18,15 @@ internal static class EBookReader
     private const int SignatureBytes = 68;
 
     public static async Task<EBookDocument> ReadAsync(
-        IMediaSource source,
-        MediaItem item,
+        MetadataGatheringInput input,
         EBookPluginOptions options,
         bool readCover,
         CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(source);
+        cancellationToken.ThrowIfCancellationRequested();
+        var source = input.Stream;
+        if (!source.CanSeek)
+            throw new EBookDecodeException("the source does not support seeking");
         ArgumentNullException.ThrowIfNull(options);
         if (source.Length <= 0)
         {
@@ -32,24 +34,27 @@ internal static class EBookReader
         }
 
         var count = (int)Math.Min(SignatureBytes, source.Length);
-        var prefix = await source.ReadAsync(0, count, cancellationToken).ConfigureAwait(false);
-        var signature = prefix.Span;
+        var prefix = new byte[count];
+        int read;
+        using (var range = input.OpenFileStream(0, count))
+            read = await range.ReadAtLeastAsync(prefix, count, false, cancellationToken).ConfigureAwait(false);
+        var signature = prefix.AsSpan(0, read);
 
         if (EBookSignature.IsZip(signature))
         {
             return await EpubReader
-                .ReadAsync(source, item.Extension ?? string.Empty, options, readCover, cancellationToken)
+                .ReadAsync(source, System.IO.Path.GetExtension(input.FileName) ?? string.Empty, options, readCover, cancellationToken)
                 .ConfigureAwait(false);
         }
 
         if (IsPalmDatabase(signature))
         {
-            return await MobipocketReader.ReadAsync(source, options, readCover, cancellationToken).ConfigureAwait(false);
+            return await MobipocketReader.ReadAsync(input, options, readCover, cancellationToken).ConfigureAwait(false);
         }
 
         if (EBookSignature.IsXml(signature))
         {
-            return await FictionBookReader.ReadAsync(source, options, readCover, cancellationToken).ConfigureAwait(false);
+            return await FictionBookReader.ReadAsync(input, options, readCover, cancellationToken).ConfigureAwait(false);
         }
 
         throw new EBookDecodeException("the source is not a supported e-book container");

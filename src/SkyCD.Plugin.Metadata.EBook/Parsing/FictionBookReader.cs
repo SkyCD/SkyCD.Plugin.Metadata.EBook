@@ -25,12 +25,12 @@ internal static class FictionBookReader
     private const int ChunkBytes = 256 * 1024;
 
     public static async Task<EBookDocument> ReadAsync(
-        IMediaSource source,
+        MetadataGatheringInput input,
         EBookPluginOptions options,
         bool readCover,
         CancellationToken cancellationToken)
     {
-        var data = await ReadAllAsync(source, options.MaxSourceBytes, cancellationToken).ConfigureAwait(false);
+        var data = await ReadAllAsync(input, options.MaxSourceBytes, cancellationToken).ConfigureAwait(false);
         var document = EBookXml.TryLoad(data, options.MaxSourceBytes)
                        ?? throw new EBookDecodeException("the FictionBook document is not well-formed XML");
         var root = document.Root;
@@ -154,37 +154,33 @@ internal static class FictionBookReader
     }
 
     private static async Task<byte[]> ReadAllAsync(
-        IMediaSource source,
+        MetadataGatheringInput input,
         long maxBytes,
         CancellationToken cancellationToken)
     {
-        if (source.Length <= 0)
-        {
+        var length = input.Stream.Length;
+        if (length <= 0)
             throw new EBookDecodeException("the source is empty");
-        }
-
-        if (source.Length > maxBytes)
-        {
+        if (length > Math.Min(maxBytes, int.MaxValue))
             throw new EBookDecodeException("the FictionBook source exceeds the size bound");
-        }
 
-        using var output = new System.IO.MemoryStream((int)Math.Min(source.Length, 1024 * 1024));
-        var offset = 0L;
-        while (offset < source.Length)
+        var bytes = new byte[(int)length];
+        using var range = input.OpenFileStream(0, length);
+        try
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            var count = (int)Math.Min(ChunkBytes, source.Length - offset);
-            var memory = await source.ReadAsync(offset, count, cancellationToken).ConfigureAwait(false);
-            if (memory.Length == 0)
+            for (var offset = 0; offset < bytes.Length;)
             {
-                throw new EBookDecodeException("the source ended before its declared length");
+                var count = Math.Min(ChunkBytes, bytes.Length - offset);
+                await range.ReadExactlyAsync(bytes.AsMemory(offset, count), cancellationToken).ConfigureAwait(false);
+                offset += count;
             }
-
-            output.Write(memory.Span[..count]);
-            offset += count;
+        }
+        catch (System.IO.EndOfStreamException)
+        {
+            throw new EBookDecodeException("the source ended before its declared length");
         }
 
-        return output.ToArray();
+        return bytes;
     }
 
     private static XElement? Child(XElement? parent, string localName) =>

@@ -13,16 +13,26 @@ using SkyCD.Plugin.Metadata.EBook.Parsing;
 namespace SkyCD.Plugin.Metadata.EBook;
 
 /// <summary>
-/// Publishes the cover embedded in an e-book as a bounded JPEG. The descriptor is marked as an index-time
-/// preview, so the indexing pass stores the cover next to the extracted metadata and the browser can show
+/// Publishes the cover embedded in an e-book as a bounded JPEG. The indexing pass stores the cover next to the extracted metadata and the browser can show
 /// artwork without a second request.
 /// </summary>
 /// <remarks>
-/// A book without a cover, an unreadable or oversized image and a disabled option all yield an empty artifact
-/// list, which is the explicit "no cover" state. Extraction of metadata is never affected by a cover failure.
+/// A book without a cover, an unreadable or oversized image and a disabled option all yield no preview. Extraction of metadata is never affected by a cover failure.
 /// </remarks>
-public sealed class EBookCoverPlugin : IMediaPreviewCapability, IPluginSettingsConsumer
+public sealed class EBookCoverPlugin : IMetadataGatherer, IPluginSettingsConsumer
 {
+    public string SourceId => Descriptor.Schema.Id;
+    public string DisplayName => "E Book Cover";
+    public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
+    public MediaDescriptor FileDescriptor => Descriptor;
+
+    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
+        IDictionary<string, object> properties) => input.FileName is not null;
+
+    Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
+        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
+
     private const int ProviderPriority = 10;
     private const string CoverContentType = "image/jpeg";
 
@@ -46,48 +56,47 @@ public sealed class EBookCoverPlugin : IMediaPreviewCapability, IPluginSettingsC
             var current = settings;
             return current.CollectionEnabled && current.ExtractCovers
                 ? new MediaDescriptor(current.Extensions, EBookSchema.ContentTypes, EBookSchema.Preview,
-                    Priority: ProviderPriority, IndexTimePreview: true)
-                : new MediaDescriptor([], [], EBookSchema.Preview, Priority: ProviderPriority,
-                    IndexTimePreview: true);
+                    Priority: ProviderPriority)
+                : new MediaDescriptor([], [], EBookSchema.Preview, Priority: ProviderPriority);
         }
     }
 
     public void ApplySettings(IReadOnlyDictionary<string, string?> settings) =>
         this.settings = EBookSettings.From(settings);
 
-    public async Task<MediaPreviewResult> GeneratePreviewAsync(
-        MediaItem item,
-        IMediaSource source,
-        IProgress<MediaProgress>? progress,
-        CancellationToken cancellationToken)
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
+        if (!IsSupported(target, input, properties))
+            return MetadataGatheringResult.Skip(SourceId);
+
         var current = settings;
         if (!current.CollectionEnabled || !current.ExtractCovers)
         {
-            progress?.Report(new MediaProgress(1));
-            return new MediaPreviewResult([]);
+            input.Progress?.Report(new MediaProgress(1));
+            return MetadataGatheringResult.Skip(SourceId);
         }
 
         byte[]? cover;
         try
         {
-            progress?.Report(new MediaProgress(0.3));
+            input.Progress?.Report(new MediaProgress(0.3));
             var document = await EBookReader
-                .ReadAsync(source, item, options, readCover: true, cancellationToken)
+                .ReadAsync(input, options, readCover: true, cancellationToken)
                 .ConfigureAwait(false);
             cover = document.Cover;
         }
         catch (EBookDecodeException)
         {
-            progress?.Report(new MediaProgress(1));
-            return new MediaPreviewResult([]);
+            input.Progress?.Report(new MediaProgress(1));
+            return MetadataGatheringResult.Skip(SourceId);
         }
 
-        progress?.Report(new MediaProgress(0.7));
+        input.Progress?.Report(new MediaProgress(0.7));
         if (cover is null)
         {
-            progress?.Report(new MediaProgress(1));
-            return new MediaPreviewResult([]);
+            input.Progress?.Report(new MediaProgress(1));
+            return MetadataGatheringResult.Skip(SourceId);
         }
 
         byte[] thumbnail;
@@ -97,11 +106,12 @@ public sealed class EBookCoverPlugin : IMediaPreviewCapability, IPluginSettingsC
         }
         catch (Exception exception) when (exception is EBookCoverException or ImageRenderingException)
         {
-            progress?.Report(new MediaProgress(1));
-            return new MediaPreviewResult([]);
+            input.Progress?.Report(new MediaProgress(1));
+            return MetadataGatheringResult.Skip(SourceId);
         }
 
-        progress?.Report(new MediaProgress(1));
-        return new MediaPreviewResult([new MediaPreviewArtifact(CoverContentType, thumbnail)]);
+        input.Progress?.Report(new MediaProgress(1));
+        properties[MetadataPropertyNames.Preview] = new MediaPreviewArtifact(CoverContentType, thumbnail);
+        return MetadataGatheringResult.Success(SourceId);
     }
 }

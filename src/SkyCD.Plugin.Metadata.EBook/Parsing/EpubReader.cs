@@ -16,7 +16,7 @@ namespace SkyCD.Plugin.Metadata.EBook.Parsing;
 /// cover image it names.
 /// </summary>
 /// <remarks>
-/// The archive is read through <see cref="MediaSourceStream"/>, so a large book is never buffered whole and
+/// The archive is read through the shared stream, so a large book is never buffered whole and
 /// every read is charged to the host's budget. Only the container, package, encryption and cover entries are
 /// decompressed, each with its own declared and actual size bound, and nothing is written to disk, so an entry
 /// name has nowhere to escape to. An unreadable container or package raises
@@ -30,13 +30,13 @@ internal static class EpubReader
     private static readonly string[] FontExtensions = [".otf", ".ttf", ".ttc", ".woff", ".woff2"];
 
     public static async Task<EBookDocument> ReadAsync(
-        IMediaSource source,
+        Stream stream,
         string extension,
         EBookPluginOptions options,
         bool readCover,
         CancellationToken cancellationToken)
     {
-        using var stream = new MediaSourceStream(source, cancellationToken);
+        stream.Position = 0;
         ZipArchive archive;
         try
         {

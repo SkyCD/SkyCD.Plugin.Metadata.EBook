@@ -48,9 +48,9 @@ public sealed class EBookMetadataPluginTests
         Assert.Equal(new DateTimeOffset(2015, 7, 30, 0, 0, 0, TimeSpan.Zero),
             EBookFixtures.Timestamp(result, EBookSchema.PublishedAt));
         Assert.Equal(2015L, EBookFixtures.Integer(result, EBookSchema.PublishedYear));
-        Assert.DoesNotContain(result.Values, value => value.Key == EBookSchema.Authors);
-        Assert.DoesNotContain(result.Values, value => value.Key == EBookSchema.PreferredName);
-        Assert.DoesNotContain(result.Values, value => value.Key == EBookSchema.Protected);
+        Assert.DoesNotContain(EBookSchema.Authors, result.Keys);
+        Assert.DoesNotContain(EBookSchema.PreferredName, result.Keys);
+        Assert.DoesNotContain(EBookSchema.Protected, result.Keys);
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public sealed class EBookMetadataPluginTests
         Assert.Null(EBookFixtures.Timestamp(result, EBookSchema.PublishedAt));
 
         var cover = await EBookFixtures.GenerateCoverAsync(book);
-        Assert.Single(cover.Artifacts);
+        Assert.IsType<MediaPreviewArtifact>(cover);
     }
 
     [Fact]
@@ -107,10 +107,10 @@ public sealed class EBookMetadataPluginTests
         var titled = await EBookFixtures.ExtractMetadataAsync(
             book, settings: EBookFixtures.Settings(nameSource: EBookNameSource.Title));
         Assert.Equal("The Long Way", EBookFixtures.Text(titled, EBookSchema.PreferredName));
-        Assert.DoesNotContain(titled.Values, value => value.Key == EBookSchema.Authors);
+        Assert.DoesNotContain(EBookSchema.Authors, titled.Keys);
 
         var plain = await EBookFixtures.ExtractMetadataAsync(book);
-        Assert.DoesNotContain(plain.Values, value => value.Key == EBookSchema.PreferredName);
+        Assert.DoesNotContain(EBookSchema.PreferredName, plain.Keys);
     }
 
     [Fact]
@@ -196,7 +196,7 @@ public sealed class EBookMetadataPluginTests
         Assert.Equal("Header Title", EBookFixtures.Text(result, EBookSchema.Title));
         Assert.Equal(
             [EBookSchema.Container, EBookSchema.Format, EBookSchema.Title],
-            result.Values.Select(value => value.Key));
+            result.Keys);
     }
 
     [Fact]
@@ -230,7 +230,7 @@ public sealed class EBookMetadataPluginTests
         Assert.Equal("palmdb", EBookFixtures.Text(result, EBookSchema.Container));
         Assert.Equal("palmdoc", EBookFixtures.Text(result, EBookSchema.Format));
         Assert.Equal("Meeting notes", EBookFixtures.Text(result, EBookSchema.Title));
-        Assert.Equal(3, result.Values.Count);
+        Assert.Equal(3, result.Count);
     }
 
     [Fact]
@@ -254,8 +254,8 @@ public sealed class EBookMetadataPluginTests
         var result = await EBookFixtures.ExtractMetadataAsync(
             book, settings: EBookFixtures.Settings(tagAuthors: true));
 
-        Assert.DoesNotContain(result.Values, value => value.Key == EBookSchema.Title);
-        Assert.DoesNotContain(result.Values, value => value.Key == EBookSchema.Authors);
+        Assert.DoesNotContain(EBookSchema.Title, result.Keys);
+        Assert.DoesNotContain(EBookSchema.Authors, result.Keys);
         Assert.Equal("Line one line two", EBookFixtures.Text(result, EBookSchema.Publisher));
     }
 
@@ -276,7 +276,7 @@ public sealed class EBookMetadataPluginTests
 
         var result = await EBookFixtures.ExtractMetadataAsync(book);
 
-        Assert.Empty(result.Values);
+        Assert.Empty(result);
     }
 
     [Theory]
@@ -300,7 +300,7 @@ public sealed class EBookMetadataPluginTests
 
         var result = await EBookFixtures.ExtractMetadataAsync(book);
 
-        Assert.Empty(result.Values);
+        Assert.Empty(result);
     }
 
     [Fact]
@@ -320,19 +320,18 @@ public sealed class EBookMetadataPluginTests
         var result = await EBookFixtures.ExtractMetadataAsync(
             book, ".fb2", options: new EBookPluginOptions(maxSourceBytes: 100));
 
-        Assert.Empty(result.Values);
+        Assert.Empty(result);
     }
 
     [Fact]
     public async Task CancelledToken_StopsBeforeReadingTheSource()
     {
         var book = EBookFixtures.Epub();
-        var source = new ByteArrayMediaSource(book);
+        var source = new ByteArrayMetadataStream(book);
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new EBookMetadataPlugin().ExtractAsync(
-            new MediaItem(".epub", null, book.Length), source, null, cancelled.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => EBookFixtures.GatherAsync(new EBookMetadataPlugin(), ".epub", source, null, cancelled.Token));
 
         Assert.Equal(0, source.ChargedBytes);
     }
@@ -341,10 +340,9 @@ public sealed class EBookMetadataPluginTests
     public async Task WholeSourceFormat_ReadsTheSourceExactlyOncePastTheSignature()
     {
         var book = System.Text.Encoding.UTF8.GetBytes(EBookFixtures.Fb2Xml());
-        var source = new ByteArrayMediaSource(book);
+        var source = new ByteArrayMetadataStream(book);
 
-        await new EBookMetadataPlugin().ExtractAsync(
-            new MediaItem(".fb2", null, book.Length), source, null, CancellationToken.None);
+        await EBookFixtures.GatherAsync(new EBookMetadataPlugin(), ".fb2", source, null, CancellationToken.None);
 
         Assert.Equal(book.Length + 68, source.ChargedBytes);
         Assert.Equal(2, source.ReadCount);
@@ -360,16 +358,9 @@ public sealed class EBookMetadataPluginTests
             book, settings: EBookFixtures.Settings(
                 tagAuthors: true, nameSource: EBookNameSource.Author, extractCovers: true));
 
-        Assert.NotEmpty(result.Values);
-        foreach (var value in result.Values)
-        {
-            var field = schema.Fields.SingleOrDefault(candidate => candidate.Key == value.Key);
-            Assert.NotNull(field);
-            Assert.Equal(field!.Type, value.Type);
-        }
-
-        Assert.Equal(result.Values.Count,
-            result.Values.Select(value => value.Key).Distinct(StringComparer.Ordinal).Count());
+        Assert.NotEmpty(result);
+        Assert.All(result.Keys, key => Assert.Contains(schema.Fields, field => field.Key == key));
+        Assert.Equal(result[EBookSchema.Authors], result[MetadataPropertyNames.Tags]);
     }
 
     [Fact]
@@ -389,11 +380,7 @@ public sealed class EBookMetadataPluginTests
         var reports = new List<double>();
         var book = EBookFixtures.Epub();
 
-        await new EBookMetadataPlugin().ExtractAsync(
-            new MediaItem(".epub", null, book.Length),
-            new ByteArrayMediaSource(book),
-            new CollectingProgress(reports),
-            CancellationToken.None);
+        await EBookFixtures.GatherAsync(new EBookMetadataPlugin(), ".epub", new ByteArrayMetadataStream(book), new CollectingProgress(reports), CancellationToken.None);
 
         Assert.NotEmpty(reports);
         Assert.Equal(1, reports[^1]);

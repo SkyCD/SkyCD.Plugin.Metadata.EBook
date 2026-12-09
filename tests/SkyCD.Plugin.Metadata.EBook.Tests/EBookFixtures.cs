@@ -344,7 +344,7 @@ internal static class EBookFixtures
         return EBookSettings.From(values);
     }
 
-    public static async Task<MediaExtractionResult> ExtractMetadataAsync(
+    public static async Task<Dictionary<string, object>> ExtractMetadataAsync(
         byte[] book,
         string extension = ".epub",
         EBookSettings? settings = null,
@@ -357,14 +357,10 @@ internal static class EBookFixtures
             plugin.ApplySettings(settings.ToDictionary());
         }
 
-        return await plugin.ExtractAsync(
-            new MediaItem(extension, null, book.Length),
-            new ByteArrayMediaSource(book),
-            progress: null,
-            cancellationToken);
+        return await GatherAsync(plugin, extension, new ByteArrayMetadataStream(book), null, cancellationToken);
     }
 
-    public static async Task<MediaPreviewResult> GenerateCoverAsync(
+    public static async Task<MediaPreviewArtifact?> GenerateCoverAsync(
         byte[] book,
         EBookSettings? settings = null,
         EBookPluginOptions? options = null,
@@ -374,11 +370,7 @@ internal static class EBookFixtures
         var plugin = new EBookCoverPlugin(options ?? EBookPluginOptions.Default);
         plugin.ApplySettings((settings ?? Settings(extractCovers: true)).ToDictionary());
 
-        return await plugin.GeneratePreviewAsync(
-            new MediaItem(extension, null, book.Length),
-            new ByteArrayMediaSource(book),
-            progress: null,
-            cancellationToken);
+        return await GatherCoverAsync(plugin, extension, new ByteArrayMetadataStream(book), cancellationToken);
     }
 
     public static SKBitmap Decode(ReadOnlyMemory<byte> data)
@@ -387,17 +379,36 @@ internal static class EBookFixtures
         return SKBitmap.Decode(skData) ?? throw new InvalidOperationException("The artifact is not a decodable image.");
     }
 
-    public static string? Text(MediaExtractionResult result, string key) =>
-        result.Values.FirstOrDefault(value => value.Key == key)?.Text;
+    public static string? Text(Dictionary<string, object> properties, string key) =>
+        properties.GetValueOrDefault(key) as string;
 
-    public static long? Integer(MediaExtractionResult result, string key) =>
-        result.Values.FirstOrDefault(value => value.Key == key)?.Integer;
+    public static long? Integer(Dictionary<string, object> properties, string key) =>
+        properties.TryGetValue(key, out var value) ? Convert.ToInt64(value) : null;
 
-    public static DateTimeOffset? Timestamp(MediaExtractionResult result, string key) =>
-        result.Values.FirstOrDefault(value => value.Key == key)?.Timestamp;
+    public static DateTimeOffset? Timestamp(Dictionary<string, object> properties, string key) =>
+        properties.GetValueOrDefault(key) as DateTimeOffset?;
 
-    public static bool? Boolean(MediaExtractionResult result, string key) =>
-        result.Values.FirstOrDefault(value => value.Key == key)?.Boolean;
+    public static bool? Boolean(Dictionary<string, object> properties, string key) =>
+        properties.GetValueOrDefault(key) as bool?;
+
+    internal static async Task<Dictionary<string, object>> GatherAsync(IMetadataGatherer gatherer, string extension,
+        ByteArrayMetadataStream source, IProgress<MediaProgress>? progress, CancellationToken token)
+    {
+        using (source)
+        using (var input = new MetadataGatheringInput("fixture" + extension, source) { Progress = progress })
+        {
+            var properties = new Dictionary<string, object>();
+            await gatherer.GatherAsync(MetadataTarget.FilePath("fixture" + extension), properties, input, token);
+            return properties;
+        }
+    }
+
+    internal static async Task<MediaPreviewArtifact?> GatherCoverAsync(EBookCoverPlugin gatherer, string extension,
+        ByteArrayMetadataStream source, CancellationToken token)
+    {
+        var properties = await GatherAsync(gatherer, extension, source, null, token);
+        return properties.GetValueOrDefault(MetadataPropertyNames.Preview) as MediaPreviewArtifact;
+    }
 
     private static byte[] BuildPalmDatabase(
         string name,
