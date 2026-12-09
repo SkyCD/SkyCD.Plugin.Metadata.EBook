@@ -54,7 +54,7 @@ public static class EBookSchema
     /// The name the catalog browser may show instead of the file name. It carries the author or title value
     /// the user selected, so switching the option never rewrites a catalogued file name.
     /// </summary>
-    public const string PreferredName = "PreferredName";
+    public const string PreferredName = MetadataPropertyNames.PreferredName;
 
     public static readonly IReadOnlyList<string> DefaultExtensions =
         [".epub", ".ibook", ".mobi", ".prc", ".azw", ".azw3", ".fb2"];
@@ -73,21 +73,22 @@ public static class EBookSchema
 
     public static MediaMetadataSchema Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
     [
-        new MediaMetadataField(Container, MediaMetadataType.Text),
-        new MediaMetadataField(Format, MediaMetadataType.Text),
-        new MediaMetadataField(Title, MediaMetadataType.Text),
-        new MediaMetadataField(Authors, MediaMetadataType.Text, Role: MediaMetadataFieldRole.Tags),
-        new MediaMetadataField(Publisher, MediaMetadataType.Text),
-        new MediaMetadataField(Language, MediaMetadataType.Text),
-        new MediaMetadataField(Subject, MediaMetadataType.Text),
-        new MediaMetadataField(Description, MediaMetadataType.Text),
-        new MediaMetadataField(Identifier, MediaMetadataType.Text),
-        new MediaMetadataField(PublishedAt, MediaMetadataType.Timestamp),
-        new MediaMetadataField(PublishedYear, MediaMetadataType.Integer),
-        new MediaMetadataField(Protected, MediaMetadataType.Boolean),
-        new MediaMetadataField(PreferredName, MediaMetadataType.Text, Role: MediaMetadataFieldRole.PreferredName)
+        new MediaMetadataField(Container),
+        new MediaMetadataField(Format),
+        new MediaMetadataField(Title),
+        new MediaMetadataField(Authors),
+        new MediaMetadataField(MetadataPropertyNames.Tags),
+        new MediaMetadataField(Publisher),
+        new MediaMetadataField(Language),
+        new MediaMetadataField(Subject),
+        new MediaMetadataField(Description),
+        new MediaMetadataField(Identifier),
+        new MediaMetadataField(PublishedAt),
+        new MediaMetadataField(PublishedYear),
+        new MediaMetadataField(Protected),
+        new MediaMetadataField(PreferredName)
     ]);
 
     /// <summary>Preview results carry the cover image itself rather than values, so the schema is identity only.</summary>
-    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, []);
+    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [new MediaMetadataField(MetadataPropertyNames.Preview)]);
 }

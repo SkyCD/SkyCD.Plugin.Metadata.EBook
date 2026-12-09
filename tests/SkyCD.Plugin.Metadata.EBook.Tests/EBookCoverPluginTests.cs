@@ -23,7 +23,7 @@ public sealed class EBookCoverPluginTests
         var result = await EBookFixtures.GenerateCoverAsync(
             book, EBookFixtures.Settings(extractCovers: true, coverSize: "200"));
 
-        var artifact = Assert.Single(result.Artifacts);
+        var artifact = Assert.IsType<MediaPreviewArtifact>(result);
         Assert.Equal("image/jpeg", artifact.ContentType);
         using var cover = EBookFixtures.Decode(artifact.Data);
         Assert.Equal(200, Math.Max(cover.Width, cover.Height));
@@ -47,7 +47,7 @@ public sealed class EBookCoverPluginTests
         var result = await EBookFixtures.GenerateCoverAsync(
             book, EBookFixtures.Settings(extractCovers: true, coverSize: maximumEdge.ToString(System.Globalization.CultureInfo.InvariantCulture)));
 
-        var artifact = Assert.Single(result.Artifacts);
+        var artifact = Assert.IsType<MediaPreviewArtifact>(result);
         Assert.Equal("image/jpeg", artifact.ContentType);
         using var cover = EBookFixtures.Decode(artifact.Data);
         Assert.Equal(expectedWidth, cover.Width);
@@ -66,7 +66,7 @@ public sealed class EBookCoverPluginTests
     {
         var result = await EBookFixtures.GenerateCoverAsync(EpubWithSvgCover("cover.svg", svg));
 
-        Assert.Empty(result.Artifacts);
+        Assert.Null(result);
     }
 
     private static byte[] EpubWithSvgCover(string href, string svg)
@@ -92,7 +92,7 @@ public sealed class EBookCoverPluginTests
         var result = await EBookFixtures.GenerateCoverAsync(
             book, EBookFixtures.Settings(extractCovers: true, coverSize: "720"));
 
-        using var cover = EBookFixtures.Decode(Assert.Single(result.Artifacts).Data);
+        using var cover = EBookFixtures.Decode(Assert.IsType<MediaPreviewArtifact>(result).Data);
         Assert.Equal(120, cover.Width);
         Assert.Equal(180, cover.Height);
     }
@@ -104,7 +104,7 @@ public sealed class EBookCoverPluginTests
 
         var result = await EBookFixtures.GenerateCoverAsync(book);
 
-        using var cover = EBookFixtures.Decode(Assert.Single(result.Artifacts).Data);
+        using var cover = EBookFixtures.Decode(Assert.IsType<MediaPreviewArtifact>(result).Data);
         Assert.Equal(250, Math.Max(cover.Width, cover.Height));
     }
 
@@ -130,7 +130,7 @@ public sealed class EBookCoverPluginTests
 
         var result = await EBookFixtures.GenerateCoverAsync(book);
 
-        Assert.Single(result.Artifacts);
+        Assert.IsType<MediaPreviewArtifact>(result);
     }
 
     [Fact]
@@ -157,7 +157,7 @@ public sealed class EBookCoverPluginTests
 
         var result = await EBookFixtures.GenerateCoverAsync(book);
 
-        Assert.Single(result.Artifacts);
+        Assert.IsType<MediaPreviewArtifact>(result);
     }
 
     [Fact]
@@ -169,7 +169,7 @@ public sealed class EBookCoverPluginTests
         var result = await EBookFixtures.GenerateCoverAsync(
             book, EBookFixtures.Settings(extractCovers: true, coverSize: "360"), extension: ".fb2");
 
-        using var cover = EBookFixtures.Decode(Assert.Single(result.Artifacts).Data);
+        using var cover = EBookFixtures.Decode(Assert.IsType<MediaPreviewArtifact>(result).Data);
         Assert.Equal(360, Math.Max(cover.Width, cover.Height));
     }
 
@@ -180,7 +180,7 @@ public sealed class EBookCoverPluginTests
 
         var result = await EBookFixtures.GenerateCoverAsync(book, extension: ".mobi");
 
-        Assert.Single(result.Artifacts);
+        Assert.IsType<MediaPreviewArtifact>(result);
     }
 
     [Fact]
@@ -192,7 +192,7 @@ public sealed class EBookCoverPluginTests
 
         var result = await EBookFixtures.GenerateCoverAsync(book, extension: ".mobi");
 
-        Assert.Empty(result.Artifacts);
+        Assert.Null(result);
     }
 
     [Theory]
@@ -210,7 +210,7 @@ public sealed class EBookCoverPluginTests
 
         var result = await EBookFixtures.GenerateCoverAsync(book, extension: extension);
 
-        Assert.Empty(result.Artifacts);
+        Assert.Null(result);
     }
 
     [Fact]
@@ -218,10 +218,10 @@ public sealed class EBookCoverPluginTests
     {
         var book = EBookFixtures.Epub(cover: EBookFixtures.Jpeg(600, 900, SKColors.Teal));
 
-        Assert.Empty((await EBookFixtures.GenerateCoverAsync(
-            book, EBookFixtures.Settings(extractCovers: false))).Artifacts);
-        Assert.Empty((await EBookFixtures.GenerateCoverAsync(
-            book, EBookFixtures.Settings(collectionEnabled: false, extractCovers: true))).Artifacts);
+        Assert.Null(await EBookFixtures.GenerateCoverAsync(
+            book, EBookFixtures.Settings(extractCovers: false)));
+        Assert.Null(await EBookFixtures.GenerateCoverAsync(
+            book, EBookFixtures.Settings(collectionEnabled: false, extractCovers: true)));
     }
 
     [Fact]
@@ -231,7 +231,7 @@ public sealed class EBookCoverPluginTests
 
         var result = await EBookFixtures.GenerateCoverAsync(book);
 
-        Assert.Empty(result.Artifacts);
+        Assert.Null(result);
     }
 
     [Fact]
@@ -245,21 +245,20 @@ public sealed class EBookCoverPluginTests
 
         var result = await EBookFixtures.GenerateCoverAsync(book);
 
-        Assert.Empty(result.Artifacts);
+        Assert.Null(result);
     }
 
     [Fact]
     public async Task CancelledToken_StopsBeforeReadingTheSource()
     {
         var book = EBookFixtures.Epub(cover: EBookFixtures.Jpeg(600, 900, SKColors.Teal));
-        var source = new ByteArrayMediaSource(book);
+        var source = new ByteArrayMetadataStream(book);
         var plugin = new EBookCoverPlugin();
         plugin.ApplySettings(EBookFixtures.Settings(extractCovers: true).ToDictionary());
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => plugin.GeneratePreviewAsync(
-            new MediaItem(".epub", null, book.Length), source, null, cancelled.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => EBookFixtures.GatherCoverAsync(plugin, ".epub", source, cancelled.Token));
 
         Assert.Equal(0, source.ChargedBytes);
     }
@@ -272,7 +271,7 @@ public sealed class EBookCoverPluginTests
 
         plugin.ApplySettings(EBookFixtures.Settings(extractCovers: true).ToDictionary());
         Assert.NotEmpty(plugin.Descriptor.Extensions);
-        Assert.True(plugin.Descriptor.IndexTimePreview);
+        Assert.Equal(MetadataPropertyNames.Preview, Assert.Single(plugin.Descriptor.Schema.Fields).Key);
 
         plugin.ApplySettings(EBookFixtures.Settings(extractCovers: false).ToDictionary());
         Assert.Empty(plugin.Descriptor.Extensions);

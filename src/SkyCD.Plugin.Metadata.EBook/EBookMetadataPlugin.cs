@@ -29,21 +29,12 @@ public sealed class EBookMetadataPlugin : IMetadataGatherer, IPluginSettingsCons
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public MediaDescriptor FileDescriptor => Descriptor;
 
-    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input) =>
-        input.File is not null && input.FileSource is not null;
+    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
+        IDictionary<string, object> properties) => input.FileName is not null;
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
-        IDictionary<string, string> properties, CancellationToken cancellationToken) =>
-        Task.FromResult(MetadataGatheringResult.Success(SourceId, null, NoFacts));
-
-    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
-        IDictionary<string, string> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
-    {
-        var data = await ExtractAsync(input.File!, input.FileSource!, input.Progress, cancellationToken).ConfigureAwait(false);
-        return new MetadataGatheringResult(SourceId, null, true, NoFacts, null) { Extraction = data };
-    }
-
-    private static readonly IReadOnlyDictionary<string, string> NoFacts = new Dictionary<string, string>();
+        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
+        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
 
     private const int ProviderPriority = 10;
 
@@ -75,81 +66,77 @@ public sealed class EBookMetadataPlugin : IMetadataGatherer, IPluginSettingsCons
     public void ApplySettings(IReadOnlyDictionary<string, string?> settings) =>
         this.settings = EBookSettings.From(settings);
 
-    public async Task<MediaExtractionResult> ExtractAsync(
-        MediaItem item,
-        IMediaSource source,
-        IProgress<MediaProgress>? progress,
-        CancellationToken cancellationToken)
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
+        if (!IsSupported(target, input, properties))
+            return MetadataGatheringResult.Skip(SourceId);
+
         var current = settings;
         if (!current.CollectionEnabled)
         {
-            progress?.Report(new MediaProgress(1));
-            return new MediaExtractionResult([]);
+            input.Progress?.Report(new MediaProgress(1));
+            return MetadataGatheringResult.Skip(SourceId);
         }
 
         EBookDocument document;
         try
         {
-            progress?.Report(new MediaProgress(0.2));
+            input.Progress?.Report(new MediaProgress(0.2));
             document = await EBookReader
-                .ReadAsync(source, item, options, readCover: false, cancellationToken)
+                .ReadAsync(input, options, readCover: false, cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (EBookDecodeException)
         {
-            progress?.Report(new MediaProgress(1));
-            return new MediaExtractionResult([]);
+            input.Progress?.Report(new MediaProgress(1));
+            return MetadataGatheringResult.Skip(SourceId);
         }
 
-        var values = BuildValues(document, current);
-        progress?.Report(new MediaProgress(1));
-        return new MediaExtractionResult(values);
+        WriteProperties(properties, document, current);
+        input.Progress?.Report(new MediaProgress(1));
+        return MetadataGatheringResult.Success(SourceId);
     }
 
     /// <summary>
-    /// Projects the book onto the published schema. Role fields — author tags and the preferred name — appear
+    /// Projects the book onto the published schema. Author tags and the preferred name appear
     /// only while their user option is enabled, because the host applies exactly what was published.
     /// </summary>
-    internal static List<MediaMetadataValue> BuildValues(EBookDocument document, EBookSettings settings)
+    private static void WriteProperties(IDictionary<string, object> properties, EBookDocument document, EBookSettings settings)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(settings);
 
-        var values = new List<MediaMetadataValue>
-        {
-            new(EBookSchema.Container, MediaMetadataType.Text, Text: document.Container),
-            new(EBookSchema.Format, MediaMetadataType.Text, Text: document.Format)
-        };
+        properties[EBookSchema.Container] = document.Container;
+        properties[EBookSchema.Format] = document.Format;
 
-        AddText(values, EBookSchema.Title, document.Title);
+        AddText(properties, EBookSchema.Title, document.Title);
         var authors = EBookText.JoinValues(document.Authors);
         if (settings.TagAuthors)
         {
-            AddText(values, EBookSchema.Authors, authors);
+            AddText(properties, EBookSchema.Authors, authors);
+            AddText(properties, MetadataPropertyNames.Tags, authors);
         }
 
-        AddText(values, EBookSchema.Publisher, document.Publisher);
-        AddText(values, EBookSchema.Language, document.Language);
-        AddText(values, EBookSchema.Subject, document.Subject);
-        AddText(values, EBookSchema.Description, document.Description);
-        AddText(values, EBookSchema.Identifier, document.Identifier);
+        AddText(properties, EBookSchema.Publisher, document.Publisher);
+        AddText(properties, EBookSchema.Language, document.Language);
+        AddText(properties, EBookSchema.Subject, document.Subject);
+        AddText(properties, EBookSchema.Description, document.Description);
+        AddText(properties, EBookSchema.Identifier, document.Identifier);
 
         if (document.PublishedAt is { } publishedAt)
         {
-            values.Add(new MediaMetadataValue(EBookSchema.PublishedAt, MediaMetadataType.Timestamp,
-                Timestamp: publishedAt));
+            properties[EBookSchema.PublishedAt] = publishedAt;
         }
 
         if (document.PublishedYear is { } year && year > 0)
         {
-            values.Add(new MediaMetadataValue(EBookSchema.PublishedYear, MediaMetadataType.Integer,
-                Integer: year));
+            properties[EBookSchema.PublishedYear] = year;
         }
 
         if (document.IsProtected)
         {
-            values.Add(new MediaMetadataValue(EBookSchema.Protected, MediaMetadataType.Boolean, Boolean: true));
+            properties[EBookSchema.Protected] = true;
         }
 
         var preferred = settings.NameSource switch
@@ -158,16 +145,15 @@ public sealed class EBookMetadataPlugin : IMetadataGatherer, IPluginSettingsCons
             EBookNameSource.Title => document.Title,
             _ => null
         };
-        AddText(values, EBookSchema.PreferredName, preferred);
+        AddText(properties, EBookSchema.PreferredName, preferred);
 
-        return values;
     }
 
-    private static void AddText(List<MediaMetadataValue> values, string key, string? text)
+    private static void AddText(IDictionary<string, object> properties, string key, string? text)
     {
         if (!string.IsNullOrWhiteSpace(text))
         {
-            values.Add(new MediaMetadataValue(key, MediaMetadataType.Text, Text: text));
+            properties[key] = text;
         }
     }
 }

@@ -44,12 +44,12 @@ internal static class MobipocketReader
     private const uint ExthLanguage = 524;
 
     public static async Task<EBookDocument> ReadAsync(
-        IMediaSource source,
+        MetadataGatheringInput source,
         EBookPluginOptions options,
         bool readCover,
         CancellationToken cancellationToken)
     {
-        if (source.Length < PdbHeaderBytes + 8)
+        if (source.Stream.Length < PdbHeaderBytes + 8)
         {
             throw new EBookDecodeException("the Palm database is truncated");
         }
@@ -68,7 +68,7 @@ internal static class MobipocketReader
         }
 
         var recordCount = ReadU16(header, 76);
-        if (recordCount == 0 || PdbHeaderBytes + ((long)recordCount * 8) + 2 > source.Length)
+        if (recordCount == 0 || PdbHeaderBytes + ((long)recordCount * 8) + 2 > source.Stream.Length)
         {
             throw new EBookDecodeException("the Palm database record table is truncated");
         }
@@ -79,13 +79,13 @@ internal static class MobipocketReader
         for (var index = 0; index < recordCount; index++)
         {
             starts[index] = ReadU32(table, index * 8);
-            if (starts[index] >= source.Length || (index > 0 && starts[index] <= starts[index - 1]))
+            if (starts[index] >= source.Stream.Length || (index > 0 && starts[index] <= starts[index - 1]))
             {
                 throw new EBookDecodeException("the Palm database record table is damaged");
             }
         }
 
-        var recordZeroEnd = recordCount > 1 ? starts[1] : source.Length;
+        var recordZeroEnd = recordCount > 1 ? starts[1] : source.Stream.Length;
         var recordZero = await ReadRecordAsync(
                 source, starts[0], recordZeroEnd, options.MaxMetadataPartBytes, cancellationToken)
             .ConfigureAwait(false);
@@ -311,7 +311,7 @@ internal static class MobipocketReader
     /// that actually contains an image signature is accepted, so a wrong base costs nothing.
     /// </summary>
     private static async Task<byte[]?> ReadCoverAsync(
-        IMediaSource source,
+        MetadataGatheringInput source,
         long[] starts,
         int recordCount,
         MobiHeader header,
@@ -335,7 +335,7 @@ internal static class MobipocketReader
                     continue;
                 }
 
-                var end = candidate + 1 < recordCount ? starts[candidate + 1] : source.Length;
+                var end = candidate + 1 < recordCount ? starts[candidate + 1] : source.Stream.Length;
                 var data = await ReadRecordAsync(source, starts[candidate], end, options.MaxCoverBytes, cancellationToken)
                     .ConfigureAwait(false);
                 var imageStart = EBookSignature.FindImageStart(data);
@@ -399,7 +399,7 @@ internal static class MobipocketReader
     }
 
     private static async Task<byte[]> ReadRecordAsync(
-        IMediaSource source,
+        MetadataGatheringInput source,
         long start,
         long end,
         long maxBytes,
@@ -415,18 +415,20 @@ internal static class MobipocketReader
     }
 
     private static async Task<byte[]> ReadRangeAsync(
-        IMediaSource source,
+        MetadataGatheringInput source,
         long offset,
         int count,
         CancellationToken cancellationToken)
     {
-        if (count <= 0 || offset < 0 || offset + count > source.Length)
+        if (count <= 0 || offset < 0 || offset + count > source.Stream.Length)
         {
             throw new EBookDecodeException("the Palm database is truncated");
         }
 
-        var memory = await source.ReadAsync(offset, count, cancellationToken).ConfigureAwait(false);
-        return memory.ToArray();
+        using var range = source.OpenFileStream(offset, count);
+        var bytes = new byte[count];
+        var read = await range.ReadAtLeastAsync(bytes, count, false, cancellationToken).ConfigureAwait(false);
+        return read == count ? bytes : bytes[..read];
     }
 
     private static ushort ReadU16(byte[] data, int offset) =>
