@@ -36,6 +36,8 @@ internal sealed class EBookDocument
     /// <summary>The embedded cover exactly as the book stored it, pending image decoding.</summary>
     public byte[]? Cover { get; init; }
 
+    public byte[]? Thumbnail { get; init; }
+
     public static EBookDocument HeaderOnly(string container, string format) =>
         new() { Container = container, Format = format };
 }

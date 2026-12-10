@@ -1,5 +1,6 @@
 using SkyCD.SDK.Capabilities.Properties;
 using System;
+using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -185,6 +186,31 @@ public sealed class EBookCoverPluginTests
     }
 
     [Fact]
+    public async Task EpubWithAnUnmarkedFirstImage_DoesNotPublishACover()
+    {
+        var opf = EBookFixtures.Epub3Opf.Replace(" properties=\"cover-image\"", string.Empty,
+            StringComparison.Ordinal);
+        var book = EBookFixtures.Epub(opf: opf,
+            cover: EBookFixtures.Png(300, 450, SKColors.Teal), coverPath: "OEBPS/art/front.png");
+
+        Assert.Null(await EBookFixtures.GenerateCoverAsync(book));
+    }
+
+    [Fact]
+    public async Task MobipocketThumbnailRecord_DoesNotPublishACover()
+    {
+        var book = EBookFixtures.Mobi(cover: EBookFixtures.Jpeg(300, 450, SKColors.Teal), thumbnailOnly: true);
+        var plugin = new EBookCoverPlugin();
+        plugin.ApplySettings(EBookFixtures.Settings(extractCovers: true).ToDictionary());
+
+        var properties = await EBookFixtures.GatherAsync(plugin, ".mobi", new ByteArrayMetadataStream(book),
+            null, CancellationToken.None);
+
+        Assert.IsType<MediaPreviewArtifact>(properties[KnownPropertyKeys.Thumbnail]);
+        Assert.DoesNotContain(KnownPropertyKeys.CoverImage, properties.Keys);
+    }
+
+    [Fact]
     public async Task FakeCoverFlag_SuppressesThePlaceholderImage()
     {
         var book = EBookFixtures.Mobi(
@@ -272,7 +298,8 @@ public sealed class EBookCoverPluginTests
 
         plugin.ApplySettings(EBookFixtures.Settings(extractCovers: true).ToDictionary());
         Assert.NotEmpty(plugin.Descriptor.Extensions);
-        Assert.Equal(KnownPropertyKeys.CoverImage, Assert.Single(plugin.Descriptor.Schema.Fields).Key);
+        Assert.Equal([KnownPropertyKeys.CoverImage, KnownPropertyKeys.Thumbnail],
+            plugin.Descriptor.Schema.Fields.Select(field => field.Key));
 
         plugin.ApplySettings(EBookFixtures.Settings(extractCovers: false).ToDictionary());
         Assert.Empty(plugin.Descriptor.Extensions);

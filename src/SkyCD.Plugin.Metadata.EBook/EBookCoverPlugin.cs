@@ -78,14 +78,13 @@ public sealed class EBookCoverPlugin : IMetadataGatherer, IPluginSettingsConsume
             return MetadataGatheringResult.Skip(SourceId);
         }
 
-        byte[]? cover;
+        EBookDocument document;
         try
         {
             input.Progress?.Report(new MediaProgress(0.3));
-            var document = await EBookReader
+            document = await EBookReader
                 .ReadAsync(input, options, readCover: true, cancellationToken)
                 .ConfigureAwait(false);
-            cover = document.Cover;
         }
         catch (EBookDecodeException)
         {
@@ -94,7 +93,8 @@ public sealed class EBookCoverPlugin : IMetadataGatherer, IPluginSettingsConsume
         }
 
         input.Progress?.Report(new MediaProgress(0.7));
-        if (cover is null)
+        var image = document.Cover ?? document.Thumbnail;
+        if (image is null)
         {
             input.Progress?.Report(new MediaProgress(1));
             return MetadataGatheringResult.Skip(SourceId);
@@ -103,7 +103,7 @@ public sealed class EBookCoverPlugin : IMetadataGatherer, IPluginSettingsConsume
         byte[] thumbnail;
         try
         {
-            thumbnail = EBookCoverRenderer.Render(cover, current.CoverSize, options, cancellationToken);
+            thumbnail = EBookCoverRenderer.Render(image, current.CoverSize, options, cancellationToken);
         }
         catch (Exception exception) when (exception is EBookCoverException or ImageRenderingException)
         {
@@ -112,7 +112,8 @@ public sealed class EBookCoverPlugin : IMetadataGatherer, IPluginSettingsConsume
         }
 
         input.Progress?.Report(new MediaProgress(1));
-        properties[KnownPropertyKeys.CoverImage] = new MediaPreviewArtifact(CoverContentType, thumbnail);
+        var key = document.Cover is null ? KnownPropertyKeys.Thumbnail : KnownPropertyKeys.CoverImage;
+        properties[key] = new MediaPreviewArtifact(CoverContentType, thumbnail);
         return MetadataGatheringResult.Success(SourceId);
     }
 }
