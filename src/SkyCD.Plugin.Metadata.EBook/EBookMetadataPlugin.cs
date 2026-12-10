@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -115,7 +116,7 @@ public sealed class EBookMetadataPlugin : IMetadataGatherer, IPluginSettingsCons
         if (settings.TagAuthors)
         {
             AddText(properties, EBookSchema.Authors, authors);
-            AddText(properties, MetadataPropertyNames.Tags, authors);
+            AddText(properties, KnownPropertyKeys.Tags, authors);
         }
 
         AddText(properties, EBookSchema.Publisher, document.Publisher);
@@ -145,7 +146,7 @@ public sealed class EBookMetadataPlugin : IMetadataGatherer, IPluginSettingsCons
             EBookNameSource.Title => document.Title,
             _ => null
         };
-        AddText(properties, EBookSchema.PreferredName, preferred);
+        AddText(properties, KnownPropertyKeys.PreferredName, preferred);
 
     }
 
