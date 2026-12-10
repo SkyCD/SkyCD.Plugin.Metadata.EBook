@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Text;
 using System.Threading;
@@ -271,7 +272,7 @@ public sealed class EBookCoverPluginTests
 
         plugin.ApplySettings(EBookFixtures.Settings(extractCovers: true).ToDictionary());
         Assert.NotEmpty(plugin.Descriptor.Extensions);
-        Assert.Equal(MetadataPropertyNames.Preview, Assert.Single(plugin.Descriptor.Schema.Fields).Key);
+        Assert.Equal(KnownPropertyKeys.CoverImage, Assert.Single(plugin.Descriptor.Schema.Fields).Key);
 
         plugin.ApplySettings(EBookFixtures.Settings(extractCovers: false).ToDictionary());
         Assert.Empty(plugin.Descriptor.Extensions);

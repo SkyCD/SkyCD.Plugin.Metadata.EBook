@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System.Collections.Generic;
 using SkyCD.SDK.Capabilities.Media;
 using SkyCD.Plugin.Metadata.EBook.Parsing;
@@ -15,7 +16,7 @@ public static class EBookSchema
     public const int MetadataSchemaVersion = 1;
 
     public const string PreviewSchemaId = "skycd.ebook.preview";
-    public const int PreviewSchemaVersion = 1;
+    public const int PreviewSchemaVersion = 2;
 
     /// <summary>The physical container detected from the bytes: <c>zip</c>, <c>palmdb</c> or <c>xml</c>.</summary>
     public const string Container = "Container";
@@ -90,5 +91,5 @@ public static class EBookSchema
     ]);
 
     /// <summary>Preview results carry the cover image itself rather than values, so the schema is identity only.</summary>
-    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [new MediaMetadataField(MetadataPropertyNames.Preview)]);
+    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [new MediaMetadataField(KnownPropertyKeys.CoverImage)]);
 }

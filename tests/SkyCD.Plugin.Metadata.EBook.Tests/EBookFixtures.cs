@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -407,7 +408,7 @@ internal static class EBookFixtures
         ByteArrayMetadataStream source, CancellationToken token)
     {
         var properties = await GatherAsync(gatherer, extension, source, null, token);
-        return properties.GetValueOrDefault(MetadataPropertyNames.Preview) as MediaPreviewArtifact;
+        return properties.GetValueOrDefault(KnownPropertyKeys.CoverImage) as MediaPreviewArtifact;
     }
 
     private static byte[] BuildPalmDatabase(
