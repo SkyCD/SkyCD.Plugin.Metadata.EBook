@@ -21,13 +21,13 @@ public sealed class EBookMetadataPluginTests
     [Fact]
     public void Descriptor_ClaimsTheDocumentedEbookTypesAndAVersionedSchema()
     {
-        var descriptor = new EBookMetadataPlugin().Descriptor;
+        var descriptor = new EBookMetadataPlugin();
 
-        Assert.Equal([".epub", ".ibook", ".mobi", ".prc", ".azw", ".azw3", ".fb2"], descriptor.Extensions);
-        Assert.Contains("application/epub+zip", descriptor.ContentTypes);
-        Assert.Contains("application/x-mobipocket-ebook", descriptor.ContentTypes);
-        Assert.Equal("skycd.ebook.metadata", descriptor.SchemaId);
-        Assert.Equal(1, descriptor.SchemaVersion);
+        Assert.Equal([".epub", ".ibook", ".mobi", ".prc", ".azw", ".azw3", ".fb2"], descriptor.FileExtensions);
+        Assert.Contains("application/epub+zip", descriptor.FileContentTypes);
+        Assert.Contains("application/x-mobipocket-ebook", descriptor.FileContentTypes);
+        Assert.Equal("skycd.ebook.metadata", descriptor.OutputSchemaId);
+        Assert.Equal(1, descriptor.OutputSchemaVersion);
     }
 
     [Fact]
@@ -310,8 +310,8 @@ public sealed class EBookMetadataPluginTests
         var plugin = new EBookMetadataPlugin();
         plugin.ApplySettings(EBookFixtures.Settings(collectionEnabled: false).ToDictionary());
 
-        Assert.Empty(plugin.Descriptor.Extensions);
-        Assert.Empty(plugin.Descriptor.ContentTypes);
+        Assert.Empty(plugin.FileExtensions);
+        Assert.Empty(plugin.FileContentTypes);
     }
 
     [Fact]
@@ -352,7 +352,6 @@ public sealed class EBookMetadataPluginTests
     [Fact]
     public async Task EveryReturnedValue_ConformsToTheDeclaredSchema()
     {
-        var schema = EBookSchema.Metadata;
         var book = EBookFixtures.Epub(cover: EBookFixtures.Jpeg(600, 900, SkiaSharp.SKColors.Teal));
 
         var result = await EBookFixtures.ExtractMetadataAsync(
@@ -360,7 +359,7 @@ public sealed class EBookMetadataPluginTests
                 tagAuthors: true, nameSource: EBookNameSource.Author, extractCovers: true));
 
         Assert.NotEmpty(result);
-        Assert.All(result.Keys, key => Assert.Contains(key, schema.PropertyKeys));
+        Assert.All(result.Keys, key => Assert.Contains(key, EBookSchema.MetadataPropertyKeys));
         Assert.Equal(result[EBookSchema.Authors], result[KnownPropertyKeys.Tags]);
     }
 

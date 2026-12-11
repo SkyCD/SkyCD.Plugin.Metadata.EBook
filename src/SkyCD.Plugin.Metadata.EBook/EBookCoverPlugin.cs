@@ -22,11 +22,9 @@ namespace SkyCD.Plugin.Metadata.EBook;
 /// </remarks>
 public sealed class EBookCoverPlugin : IMetadataGatherer, IPluginSettingsConsumer
 {
-    public string SourceId => Descriptor.SchemaId;
+    public string SourceId => OutputSchemaId;
     public string DisplayName => "E Book Cover";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
-    public MediaDescriptor FileDescriptor => Descriptor;
-
     public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
         IDictionary<string, object> properties) => input.FileName is not null;
 
@@ -50,16 +48,14 @@ public sealed class EBookCoverPlugin : IMetadataGatherer, IPluginSettingsConsume
         this.options = options ?? throw new ArgumentNullException(nameof(options));
     }
 
-    public MediaDescriptor Descriptor
-    {
-        get
-        {
-            var current = settings;
-            return current.CollectionEnabled && current.ExtractCovers
-                ? EBookSchema.Preview with { Extensions = current.Extensions, ContentTypes = EBookSchema.ContentTypes, Priority = ProviderPriority }
-                : EBookSchema.Preview with { Priority = ProviderPriority };
-        }
-    }
+    public string OutputSchemaId => EBookSchema.PreviewSchemaId;
+    public int OutputSchemaVersion => EBookSchema.PreviewSchemaVersion;
+    public IReadOnlyList<string> OutputPropertyKeys => EBookSchema.PreviewPropertyKeys;
+    public IReadOnlyDictionary<string, string>? OutputUnits => null;
+    public IReadOnlyList<string> FileExtensions => settings.CollectionEnabled && settings.ExtractCovers ? settings.Extensions : [];
+    public IReadOnlyList<string> FileContentTypes => settings.CollectionEnabled && settings.ExtractCovers ? EBookSchema.ContentTypes : [];
+    public int FilePriority => ProviderPriority;
+    public bool IsFileOptIn => false;
 
     public void ApplySettings(IReadOnlyDictionary<string, string?> settings) =>
         this.settings = EBookSettings.From(settings);

@@ -25,11 +25,9 @@ namespace SkyCD.Plugin.Metadata.EBook;
 /// </remarks>
 public sealed class EBookMetadataPlugin : IMetadataGatherer, IPluginSettingsConsumer
 {
-    public string SourceId => Descriptor.SchemaId;
+    public string SourceId => OutputSchemaId;
     public string DisplayName => "E Book Metadata";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
-    public MediaDescriptor FileDescriptor => Descriptor;
-
     public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
         IDictionary<string, object> properties) => input.FileName is not null;
 
@@ -52,16 +50,14 @@ public sealed class EBookMetadataPlugin : IMetadataGatherer, IPluginSettingsCons
         this.options = options ?? throw new ArgumentNullException(nameof(options));
     }
 
-    public MediaDescriptor Descriptor
-    {
-        get
-        {
-            var current = settings;
-            return current.CollectionEnabled
-                ? EBookSchema.Metadata with { Extensions = current.Extensions, ContentTypes = EBookSchema.ContentTypes, Priority = ProviderPriority }
-                : EBookSchema.Metadata with { Priority = ProviderPriority };
-        }
-    }
+    public string OutputSchemaId => EBookSchema.MetadataSchemaId;
+    public int OutputSchemaVersion => EBookSchema.MetadataSchemaVersion;
+    public IReadOnlyList<string> OutputPropertyKeys => EBookSchema.MetadataPropertyKeys;
+    public IReadOnlyDictionary<string, string>? OutputUnits => null;
+    public IReadOnlyList<string> FileExtensions => settings.CollectionEnabled ? settings.Extensions : [];
+    public IReadOnlyList<string> FileContentTypes => settings.CollectionEnabled ? EBookSchema.ContentTypes : [];
+    public int FilePriority => ProviderPriority;
+    public bool IsFileOptIn => false;
 
     public void ApplySettings(IReadOnlyDictionary<string, string?> settings) =>
         this.settings = EBookSettings.From(settings);
