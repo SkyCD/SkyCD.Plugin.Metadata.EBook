@@ -26,11 +26,11 @@ internal static class EBookReader
         cancellationToken.ThrowIfCancellationRequested();
         var source = input.Stream;
         if (!source.CanSeek)
-            throw new EBookDecodeException("the source does not support seeking");
+            throw new EBookNonSeekableSourceException();
         ArgumentNullException.ThrowIfNull(options);
         if (source.Length <= 0)
         {
-            throw new EBookDecodeException("the source is empty");
+            throw new EBookEmptySourceException();
         }
 
         var count = (int)Math.Min(SignatureBytes, source.Length);
@@ -57,7 +57,7 @@ internal static class EBookReader
             return await FictionBookReader.ReadAsync(input, options, readCover, cancellationToken).ConfigureAwait(false);
         }
 
-        throw new EBookDecodeException("the source is not a supported e-book container");
+        throw new EBookUnsupportedContainerException();
     }
 
     private static bool IsPalmDatabase(ReadOnlySpan<byte> signature)

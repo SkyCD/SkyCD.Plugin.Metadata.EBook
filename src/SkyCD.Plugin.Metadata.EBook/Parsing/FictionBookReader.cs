@@ -32,11 +32,11 @@ internal static class FictionBookReader
     {
         var data = await ReadAllAsync(input, options.MaxSourceBytes, cancellationToken).ConfigureAwait(false);
         var document = EBookXml.TryLoad(data, options.MaxSourceBytes)
-                       ?? throw new EBookDecodeException("the FictionBook document is not well-formed XML");
+                       ?? throw new EBookInvalidFictionBookXmlException();
         var root = document.Root;
         if (root is null || !string.Equals(root.Name.LocalName, "FictionBook", StringComparison.OrdinalIgnoreCase))
         {
-            throw new EBookDecodeException("the document is not a FictionBook");
+            throw new EBookInvalidFictionBookRootException();
         }
 
         var description = Child(root, "description");
@@ -160,9 +160,9 @@ internal static class FictionBookReader
     {
         var length = input.Stream.Length;
         if (length <= 0)
-            throw new EBookDecodeException("the source is empty");
+            throw new EBookEmptySourceException();
         if (length > Math.Min(maxBytes, int.MaxValue))
-            throw new EBookDecodeException("the FictionBook source exceeds the size bound");
+            throw new EBookFictionBookSizeLimitException();
 
         var bytes = new byte[(int)length];
         using var range = input.OpenFileStream(0, length);
@@ -177,7 +177,7 @@ internal static class FictionBookReader
         }
         catch (System.IO.EndOfStreamException)
         {
-            throw new EBookDecodeException("the source ended before its declared length");
+            throw new EBookTruncatedSourceException();
         }
 
         return bytes;

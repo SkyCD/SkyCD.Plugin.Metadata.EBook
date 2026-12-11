@@ -22,7 +22,7 @@ internal static class SvgCoverRenderer
         var xml = EBookXml.TryLoad(source, options.MaxCoverBytes);
         if (xml?.Root?.Name != "{http://www.w3.org/2000/svg}svg")
         {
-            throw new EBookCoverException("the SVG cover is not a readable SVG document");
+            throw new EBookInvalidSvgCoverException();
         }
 
         using var stream = new MemoryStream(source, writable: false);
@@ -47,7 +47,7 @@ internal static class SvgCoverRenderer
         catch (Exception exception) when (exception is XmlException or ArgumentException or FormatException
                                               or InvalidOperationException or NotSupportedException)
         {
-            throw new EBookCoverException("the SVG cover could not be decoded", exception);
+            throw new EBookSvgCoverDecodeException(exception);
         }
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -55,7 +55,7 @@ internal static class SvgCoverRenderer
         var (sourceWidth, sourceHeight) = ValidateDimensions(bounds.Width, bounds.Height, options.MaxCoverPixels);
         var (width, height) = CoverImageRenderer.ScaleTo(sourceWidth, sourceHeight, coverSize);
         using var surface = SKSurface.Create(new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul))
-                            ?? throw new EBookCoverException($"a {width}x{height} surface could not be allocated");
+                            ?? throw new EBookSvgSurfaceAllocationException(width, height);
         surface.Canvas.Clear(SKColors.White);
         surface.Canvas.Scale(width / bounds.Width, height / bounds.Height);
         surface.Canvas.Translate(-bounds.Left, -bounds.Top);
@@ -65,7 +65,7 @@ internal static class SvgCoverRenderer
         using var snapshot = surface.Snapshot();
         using var encoded = snapshot.Encode(SKEncodedImageFormat.Jpeg, options.JpegQuality);
         return encoded?.ToArray()
-               ?? throw new EBookCoverException("the SVG cover could not be encoded");
+               ?? throw new EBookSvgCoverEncodeException();
     }
 
     private static (int Width, int Height) ValidateDimensions(float width, float height, int maximumPixels)
@@ -75,7 +75,7 @@ internal static class SvgCoverRenderer
         if (!double.IsFinite(pixelWidth) || !double.IsFinite(pixelHeight) || pixelWidth <= 0 ||
             pixelHeight <= 0 || pixelWidth * pixelHeight > maximumPixels)
         {
-            throw new EBookCoverException("the SVG cover reports invalid or oversized dimensions");
+            throw new EBookInvalidSvgDimensionsException();
         }
 
         return ((int)pixelWidth, (int)pixelHeight);

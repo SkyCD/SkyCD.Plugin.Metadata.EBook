@@ -44,20 +44,20 @@ internal static class EpubReader
         }
         catch (InvalidDataException exception)
         {
-            throw new EBookDecodeException("the EPUB archive is damaged", exception);
+            throw new EBookEpubArchiveDamageException(exception);
         }
 
         using (archive)
         {
             if (archive.Entries.Count > options.MaxArchiveEntries)
             {
-                throw new EBookDecodeException("the EPUB archive declares too many entries");
+                throw new EBookEpubEntryLimitException();
             }
 
             var packagePath = await FindPackagePathAsync(archive, options, cancellationToken).ConfigureAwait(false)
-                              ?? throw new EBookDecodeException("the EPUB package document is missing");
+                              ?? throw new EBookMissingEpubPackageException();
             var packageEntry = FindEntry(archive, packagePath)
-                               ?? throw new EBookDecodeException("the EPUB package document is missing");
+                               ?? throw new EBookMissingEpubPackageException();
 
             EBookDocument document;
             try
@@ -72,7 +72,7 @@ internal static class EpubReader
                     : EpubPackage.Parse(packageXml, options.MaxFieldCharacters);
                 if (package is null)
                 {
-                    throw new EBookDecodeException("the EPUB package document is not a readable package");
+                    throw new EBookInvalidEpubPackageException();
                 }
 
                 var cover = readCover
@@ -100,11 +100,11 @@ internal static class EpubReader
             }
             catch (InvalidDataException exception)
             {
-                throw new EBookDecodeException("the EPUB archive is damaged", exception);
+                throw new EBookEpubArchiveDamageException(exception);
             }
             catch (NotSupportedException exception)
             {
-                throw new EBookDecodeException("the EPUB archive uses an unsupported compression method", exception);
+                throw new EBookUnsupportedEpubCompressionException(exception);
             }
 
             return document;
@@ -252,7 +252,7 @@ internal static class EpubReader
             {
                 if (segments.Count == 0)
                 {
-                    throw new EBookDecodeException("an EPUB href escapes the archive root");
+                    throw new EBookEpubPathOutsideRootException();
                 }
 
                 segments.RemoveAt(segments.Count - 1);
