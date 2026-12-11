@@ -71,7 +71,7 @@ public sealed class EBookMetadataPluginTests
         Assert.Null(EBookFixtures.Timestamp(result, EBookSchema.PublishedAt));
 
         var cover = await EBookFixtures.GenerateCoverAsync(book);
-        Assert.IsType<MediaPreviewArtifact>(cover);
+        Assert.IsType<byte[]>(cover);
     }
 
     [Fact]

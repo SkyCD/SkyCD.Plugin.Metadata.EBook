@@ -103,7 +103,7 @@ public sealed class EBookCoverPlugin : IMetadataGatherer, IPluginSettingsConsume
 
         input.Progress?.Report(new MediaProgress(1));
         var key = document.Cover is null ? KnownPropertyKeys.Thumbnail : KnownPropertyKeys.CoverImage;
-        properties[key] = new MediaPreviewArtifact(CoverContentType, thumbnail);
+        properties[key] = thumbnail;
         return MetadataGatheringResult.Success(SourceId);
     }
 }
