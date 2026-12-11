@@ -26,8 +26,8 @@ public sealed class EBookMetadataPluginTests
         Assert.Equal([".epub", ".ibook", ".mobi", ".prc", ".azw", ".azw3", ".fb2"], descriptor.Extensions);
         Assert.Contains("application/epub+zip", descriptor.ContentTypes);
         Assert.Contains("application/x-mobipocket-ebook", descriptor.ContentTypes);
-        Assert.Equal("skycd.ebook.metadata", descriptor.Schema.Id);
-        Assert.Equal(1, descriptor.Schema.Version);
+        Assert.Equal("skycd.ebook.metadata", descriptor.SchemaId);
+        Assert.Equal(1, descriptor.SchemaVersion);
     }
 
     [Fact]

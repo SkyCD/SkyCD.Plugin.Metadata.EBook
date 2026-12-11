@@ -25,7 +25,7 @@ namespace SkyCD.Plugin.Metadata.EBook;
 /// </remarks>
 public sealed class EBookMetadataPlugin : IMetadataGatherer, IPluginSettingsConsumer
 {
-    public string SourceId => Descriptor.Schema.Id;
+    public string SourceId => Descriptor.SchemaId;
     public string DisplayName => "E Book Metadata";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public MediaDescriptor FileDescriptor => Descriptor;
@@ -58,9 +58,8 @@ public sealed class EBookMetadataPlugin : IMetadataGatherer, IPluginSettingsCons
         {
             var current = settings;
             return current.CollectionEnabled
-                ? new MediaDescriptor(current.Extensions, EBookSchema.ContentTypes, EBookSchema.Metadata,
-                    Priority: ProviderPriority)
-                : new MediaDescriptor([], [], EBookSchema.Metadata, Priority: ProviderPriority);
+                ? EBookSchema.Metadata with { Extensions = current.Extensions, ContentTypes = EBookSchema.ContentTypes, Priority = ProviderPriority }
+                : EBookSchema.Metadata with { Priority = ProviderPriority };
         }
     }
 
