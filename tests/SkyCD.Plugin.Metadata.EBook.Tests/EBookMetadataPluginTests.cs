@@ -360,7 +360,7 @@ public sealed class EBookMetadataPluginTests
                 tagAuthors: true, nameSource: EBookNameSource.Author, extractCovers: true));
 
         Assert.NotEmpty(result);
-        Assert.All(result.Keys, key => Assert.Contains(schema.Fields, field => field.Key == key));
+        Assert.All(result.Keys, key => Assert.Contains(key, schema.PropertyKeys));
         Assert.Equal(result[EBookSchema.Authors], result[KnownPropertyKeys.Tags]);
     }
 
