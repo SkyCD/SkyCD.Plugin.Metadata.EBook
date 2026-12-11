@@ -109,8 +109,13 @@ internal static class MobipocketReader
         }
 
         var metadata = ParseMetadata(mobi, options.MaxFieldCharacters);
-        var cover = readCover && !metadata.HasFakeCover
-            ? await ReadCoverAsync(source, starts, recordCount, mobi, metadata, textRecordCount, options, cancellationToken)
+        var cover = readCover && !metadata.HasFakeCover && metadata.CoverOffset is int coverOffset
+            ? await ReadImageAsync(source, starts, recordCount, mobi, coverOffset, textRecordCount, options, cancellationToken)
+                .ConfigureAwait(false)
+            : null;
+
+        var thumbnail = readCover && cover is null && !metadata.HasFakeCover && metadata.ThumbnailOffset is int thumbnailOffset
+            ? await ReadImageAsync(source, starts, recordCount, mobi, thumbnailOffset, textRecordCount, options, cancellationToken)
                 .ConfigureAwait(false)
             : null;
 
@@ -128,7 +133,8 @@ internal static class MobipocketReader
             PublishedAt = metadata.PublishedAt,
             PublishedYear = metadata.PublishedAt?.Year,
             IsProtected = encryptionType != 0,
-            Cover = cover
+            Cover = cover,
+            Thumbnail = thumbnail
         };
     }
 
@@ -306,43 +312,35 @@ internal static class MobipocketReader
     }
 
     /// <summary>
-    /// Reads the image record the EXTH cover offset names. Offsets are relative to the first image record; the
+    /// Reads the image record named by an EXTH image offset. Offsets are relative to the first image record; the
     /// header value and the two interpretations of the PalmDOC record count are all tried, and only a record
     /// that actually contains an image signature is accepted, so a wrong base costs nothing.
     /// </summary>
-    private static async Task<byte[]?> ReadCoverAsync(
+    private static async Task<byte[]?> ReadImageAsync(
         MetadataGatheringInput source,
         long[] starts,
         int recordCount,
         MobiHeader header,
-        Metadata metadata,
+        int offset,
         int textRecordCount,
         EBookPluginOptions options,
         CancellationToken cancellationToken)
     {
-        foreach (var offset in new[] { metadata.CoverOffset, metadata.ThumbnailOffset })
+        var tried = new HashSet<int>();
+        foreach (var candidate in CandidateRecords(header.FirstImageIndex, textRecordCount, offset, recordCount))
         {
-            if (offset is null)
+            if (!tried.Add(candidate))
             {
                 continue;
             }
 
-            var tried = new HashSet<int>();
-            foreach (var candidate in CandidateRecords(header.FirstImageIndex, textRecordCount, offset.Value, recordCount))
+            var end = candidate + 1 < recordCount ? starts[candidate + 1] : source.Stream.Length;
+            var data = await ReadRecordAsync(source, starts[candidate], end, options.MaxCoverBytes, cancellationToken)
+                .ConfigureAwait(false);
+            var imageStart = EBookSignature.FindImageStart(data);
+            if (imageStart >= 0)
             {
-                if (!tried.Add(candidate))
-                {
-                    continue;
-                }
-
-                var end = candidate + 1 < recordCount ? starts[candidate + 1] : source.Stream.Length;
-                var data = await ReadRecordAsync(source, starts[candidate], end, options.MaxCoverBytes, cancellationToken)
-                    .ConfigureAwait(false);
-                var imageStart = EBookSignature.FindImageStart(data);
-                if (imageStart >= 0)
-                {
-                    return data[imageStart..];
-                }
+                return data[imageStart..];
             }
         }
 

@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -221,7 +222,8 @@ internal static class EBookFixtures
         bool kf8 = false,
         bool fakeCover = false,
         bool withExth = true,
-        string databaseName = "Test Book")
+        string databaseName = "Test Book",
+        bool thumbnailOnly = false)
     {
         authors ??= ["Becky Chambers"];
         const int mobiHeaderLength = 232;
@@ -248,7 +250,7 @@ internal static class EBookFixtures
 
             if (cover is not null)
             {
-                exth.Add(ExthRecord(201, U32(0)));
+                exth.Add(ExthRecord(thumbnailOnly ? 202u : 201u, U32(0)));
             }
 
             if (fakeCover)
@@ -407,7 +409,7 @@ internal static class EBookFixtures
         ByteArrayMetadataStream source, CancellationToken token)
     {
         var properties = await GatherAsync(gatherer, extension, source, null, token);
-        return properties.GetValueOrDefault(MetadataPropertyNames.Preview) as MediaPreviewArtifact;
+        return properties.GetValueOrDefault(KnownPropertyKeys.CoverImage) as MediaPreviewArtifact;
     }
 
     private static byte[] BuildPalmDatabase(

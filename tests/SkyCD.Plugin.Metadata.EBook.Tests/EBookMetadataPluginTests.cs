@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -49,7 +50,7 @@ public sealed class EBookMetadataPluginTests
             EBookFixtures.Timestamp(result, EBookSchema.PublishedAt));
         Assert.Equal(2015L, EBookFixtures.Integer(result, EBookSchema.PublishedYear));
         Assert.DoesNotContain(EBookSchema.Authors, result.Keys);
-        Assert.DoesNotContain(EBookSchema.PreferredName, result.Keys);
+        Assert.DoesNotContain(KnownPropertyKeys.PreferredName, result.Keys);
         Assert.DoesNotContain(EBookSchema.Protected, result.Keys);
     }
 
@@ -102,15 +103,15 @@ public sealed class EBookMetadataPluginTests
         var tagged = await EBookFixtures.ExtractMetadataAsync(
             book, settings: EBookFixtures.Settings(tagAuthors: true, nameSource: EBookNameSource.Author));
         Assert.Equal("Becky Chambers; Ann Leckie", EBookFixtures.Text(tagged, EBookSchema.Authors));
-        Assert.Equal("Becky Chambers; Ann Leckie", EBookFixtures.Text(tagged, EBookSchema.PreferredName));
+        Assert.Equal("Becky Chambers; Ann Leckie", EBookFixtures.Text(tagged, KnownPropertyKeys.PreferredName));
 
         var titled = await EBookFixtures.ExtractMetadataAsync(
             book, settings: EBookFixtures.Settings(nameSource: EBookNameSource.Title));
-        Assert.Equal("The Long Way", EBookFixtures.Text(titled, EBookSchema.PreferredName));
+        Assert.Equal("The Long Way", EBookFixtures.Text(titled, KnownPropertyKeys.PreferredName));
         Assert.DoesNotContain(EBookSchema.Authors, titled.Keys);
 
         var plain = await EBookFixtures.ExtractMetadataAsync(book);
-        Assert.DoesNotContain(EBookSchema.PreferredName, plain.Keys);
+        Assert.DoesNotContain(KnownPropertyKeys.PreferredName, plain.Keys);
     }
 
     [Fact]
@@ -360,7 +361,7 @@ public sealed class EBookMetadataPluginTests
 
         Assert.NotEmpty(result);
         Assert.All(result.Keys, key => Assert.Contains(schema.Fields, field => field.Key == key));
-        Assert.Equal(result[EBookSchema.Authors], result[MetadataPropertyNames.Tags]);
+        Assert.Equal(result[EBookSchema.Authors], result[KnownPropertyKeys.Tags]);
     }
 
     [Fact]

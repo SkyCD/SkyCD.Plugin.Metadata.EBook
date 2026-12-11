@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System.Collections.Generic;
 using SkyCD.SDK.Capabilities.Media;
 using SkyCD.Plugin.Metadata.EBook.Parsing;
@@ -15,7 +16,7 @@ public static class EBookSchema
     public const int MetadataSchemaVersion = 1;
 
     public const string PreviewSchemaId = "skycd.ebook.preview";
-    public const int PreviewSchemaVersion = 1;
+    public const int PreviewSchemaVersion = 2;
 
     /// <summary>The physical container detected from the bytes: <c>zip</c>, <c>palmdb</c> or <c>xml</c>.</summary>
     public const string Container = "Container";
@@ -54,7 +55,6 @@ public static class EBookSchema
     /// The name the catalog browser may show instead of the file name. It carries the author or title value
     /// the user selected, so switching the option never rewrites a catalogued file name.
     /// </summary>
-    public const string PreferredName = MetadataPropertyNames.PreferredName;
 
     public static readonly IReadOnlyList<string> DefaultExtensions =
         [".epub", ".ibook", ".mobi", ".prc", ".azw", ".azw3", ".fb2"];
@@ -77,7 +77,7 @@ public static class EBookSchema
         new MediaMetadataField(Format),
         new MediaMetadataField(Title),
         new MediaMetadataField(Authors),
-        new MediaMetadataField(MetadataPropertyNames.Tags),
+        new MediaMetadataField(KnownPropertyKeys.Tags),
         new MediaMetadataField(Publisher),
         new MediaMetadataField(Language),
         new MediaMetadataField(Subject),
@@ -86,9 +86,9 @@ public static class EBookSchema
         new MediaMetadataField(PublishedAt),
         new MediaMetadataField(PublishedYear),
         new MediaMetadataField(Protected),
-        new MediaMetadataField(PreferredName)
+        new MediaMetadataField(KnownPropertyKeys.PreferredName)
     ]);
 
     /// <summary>Preview results carry the cover image itself rather than values, so the schema is identity only.</summary>
-    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [new MediaMetadataField(MetadataPropertyNames.Preview)]);
+    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [new MediaMetadataField(KnownPropertyKeys.CoverImage), new MediaMetadataField(KnownPropertyKeys.Thumbnail)]);
 }
