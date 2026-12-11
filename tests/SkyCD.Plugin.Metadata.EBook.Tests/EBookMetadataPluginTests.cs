@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -19,15 +19,15 @@ namespace SkyCD.Plugin.Metadata.EBook.Tests;
 public sealed class EBookMetadataPluginTests
 {
     [Fact]
-    public void Descriptor_ClaimsTheDocumentedEbookTypesAndAVersionedSchema()
+    public void Descriptor_ClaimsTheDocumentedEbookTypes()
     {
-        var descriptor = new EBookMetadataPlugin().Descriptor;
+        var descriptor = new EBookMetadataPlugin();
 
-        Assert.Equal([".epub", ".ibook", ".mobi", ".prc", ".azw", ".azw3", ".fb2"], descriptor.Extensions);
-        Assert.Contains("application/epub+zip", descriptor.ContentTypes);
-        Assert.Contains("application/x-mobipocket-ebook", descriptor.ContentTypes);
-        Assert.Equal("skycd.ebook.metadata", descriptor.Schema.Id);
-        Assert.Equal(1, descriptor.Schema.Version);
+        Assert.Equal([".epub", ".ibook", ".mobi", ".prc", ".azw", ".azw3", ".fb2"], descriptor.SupportedExtensions);
+        Assert.Contains("application/epub+zip", descriptor.SupportedContentTypes);
+        Assert.Contains("application/x-mobipocket-ebook", descriptor.SupportedContentTypes);
+
+
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public sealed class EBookMetadataPluginTests
         Assert.Null(EBookFixtures.Timestamp(result, EBookSchema.PublishedAt));
 
         var cover = await EBookFixtures.GenerateCoverAsync(book);
-        Assert.IsType<MediaPreviewArtifact>(cover);
+        Assert.IsType<byte[]>(cover);
     }
 
     [Fact]
@@ -310,8 +310,8 @@ public sealed class EBookMetadataPluginTests
         var plugin = new EBookMetadataPlugin();
         plugin.ApplySettings(EBookFixtures.Settings(collectionEnabled: false).ToDictionary());
 
-        Assert.Empty(plugin.Descriptor.Extensions);
-        Assert.Empty(plugin.Descriptor.ContentTypes);
+        Assert.Empty(plugin.SupportedExtensions);
+        Assert.Empty(plugin.SupportedContentTypes);
     }
 
     [Fact]
@@ -347,21 +347,6 @@ public sealed class EBookMetadataPluginTests
 
         Assert.Equal(book.Length + 68, source.ChargedBytes);
         Assert.Equal(2, source.ReadCount);
-    }
-
-    [Fact]
-    public async Task EveryReturnedValue_ConformsToTheDeclaredSchema()
-    {
-        var schema = EBookSchema.Metadata;
-        var book = EBookFixtures.Epub(cover: EBookFixtures.Jpeg(600, 900, SkiaSharp.SKColors.Teal));
-
-        var result = await EBookFixtures.ExtractMetadataAsync(
-            book, settings: EBookFixtures.Settings(
-                tagAuthors: true, nameSource: EBookNameSource.Author, extractCovers: true));
-
-        Assert.NotEmpty(result);
-        Assert.All(result.Keys, key => Assert.Contains(schema.Fields, field => field.Key == key));
-        Assert.Equal(result[EBookSchema.Authors], result[KnownPropertyKeys.Tags]);
     }
 
     [Fact]

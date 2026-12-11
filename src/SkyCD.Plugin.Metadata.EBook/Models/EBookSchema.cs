@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System.Collections.Generic;
 using SkyCD.SDK.Capabilities.Media;
 using SkyCD.Plugin.Metadata.EBook.Parsing;
@@ -13,10 +13,8 @@ namespace SkyCD.Plugin.Metadata.EBook.Models;
 public static class EBookSchema
 {
     public const string MetadataSchemaId = "skycd.ebook.metadata";
-    public const int MetadataSchemaVersion = 1;
 
     public const string PreviewSchemaId = "skycd.ebook.preview";
-    public const int PreviewSchemaVersion = 2;
 
     /// <summary>The physical container detected from the bytes: <c>zip</c>, <c>palmdb</c> or <c>xml</c>.</summary>
     public const string Container = "Container";
@@ -71,24 +69,5 @@ public static class EBookSchema
         "application/x-fictionbook"
     ];
 
-    public static MediaMetadataSchema Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
-    [
-        new MediaMetadataField(Container),
-        new MediaMetadataField(Format),
-        new MediaMetadataField(Title),
-        new MediaMetadataField(Authors),
-        new MediaMetadataField(KnownPropertyKeys.Tags),
-        new MediaMetadataField(Publisher),
-        new MediaMetadataField(Language),
-        new MediaMetadataField(Subject),
-        new MediaMetadataField(Description),
-        new MediaMetadataField(Identifier),
-        new MediaMetadataField(PublishedAt),
-        new MediaMetadataField(PublishedYear),
-        new MediaMetadataField(Protected),
-        new MediaMetadataField(KnownPropertyKeys.PreferredName)
-    ]);
-
     /// <summary>Preview results carry the cover image itself rather than values, so the schema is identity only.</summary>
-    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [new MediaMetadataField(KnownPropertyKeys.CoverImage), new MediaMetadataField(KnownPropertyKeys.Thumbnail)]);
 }

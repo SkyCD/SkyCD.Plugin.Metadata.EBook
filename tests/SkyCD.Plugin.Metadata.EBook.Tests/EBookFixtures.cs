@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -362,7 +362,7 @@ internal static class EBookFixtures
         return await GatherAsync(plugin, extension, new ByteArrayMetadataStream(book), null, cancellationToken);
     }
 
-    public static async Task<MediaPreviewArtifact?> GenerateCoverAsync(
+    public static async Task<byte[]?> GenerateCoverAsync(
         byte[] book,
         EBookSettings? settings = null,
         EBookPluginOptions? options = null,
@@ -405,11 +405,11 @@ internal static class EBookFixtures
         }
     }
 
-    internal static async Task<MediaPreviewArtifact?> GatherCoverAsync(EBookCoverPlugin gatherer, string extension,
+    internal static async Task<byte[]?> GatherCoverAsync(EBookCoverPlugin gatherer, string extension,
         ByteArrayMetadataStream source, CancellationToken token)
     {
         var properties = await GatherAsync(gatherer, extension, source, null, token);
-        return properties.GetValueOrDefault(KnownPropertyKeys.CoverImage) as MediaPreviewArtifact;
+        return properties.GetValueOrDefault(KnownPropertyKeys.CoverImage) as byte[];
     }
 
     private static byte[] BuildPalmDatabase(
