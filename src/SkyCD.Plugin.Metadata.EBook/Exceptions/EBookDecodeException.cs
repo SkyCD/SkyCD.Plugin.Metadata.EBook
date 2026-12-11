@@ -6,21 +6,21 @@ namespace SkyCD.Plugin.Metadata.EBook.Exceptions;
 /// Exception thrown when a source claims an e-book extension but its bytes cannot be recognized or read as
 /// one of the supported formats.
 /// </summary>
-public sealed class EBookDecodeException : Exception
+public abstract class EBookDecodeException : Exception
 {
     private const string PredefinedMessage = "The e-book could not be read.";
 
-    public EBookDecodeException()
+    protected EBookDecodeException()
         : base(PredefinedMessage)
     {
     }
 
-    public EBookDecodeException(string details)
+    protected EBookDecodeException(string details)
         : base($"{PredefinedMessage} Details: {details}")
     {
     }
 
-    public EBookDecodeException(string details, Exception innerException)
+    protected EBookDecodeException(string details, Exception innerException)
         : base($"{PredefinedMessage} Details: {details}", innerException)
     {
     }

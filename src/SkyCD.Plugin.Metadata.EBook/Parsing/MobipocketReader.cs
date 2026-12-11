@@ -51,7 +51,7 @@ internal static class MobipocketReader
     {
         if (source.Stream.Length < PdbHeaderBytes + 8)
         {
-            throw new EBookDecodeException("the Palm database is truncated");
+            throw new EBookTruncatedPalmDatabaseException();
         }
 
         var header = await ReadRangeAsync(source, 0, PdbHeaderBytes, cancellationToken).ConfigureAwait(false);
@@ -64,13 +64,13 @@ internal static class MobipocketReader
                         && string.Equals(creator, "REAd", StringComparison.Ordinal);
         if (!isMobi && !isPalmDoc)
         {
-            throw new EBookDecodeException("the source is not a Mobipocket or PalmDOC book");
+            throw new EBookInvalidMobipocketHeaderException();
         }
 
         var recordCount = ReadU16(header, 76);
         if (recordCount == 0 || PdbHeaderBytes + ((long)recordCount * 8) + 2 > source.Stream.Length)
         {
-            throw new EBookDecodeException("the Palm database record table is truncated");
+            throw new EBookTruncatedPalmRecordTableException();
         }
 
         var table = await ReadRangeAsync(source, PdbHeaderBytes, recordCount * 8, cancellationToken)
@@ -81,7 +81,7 @@ internal static class MobipocketReader
             starts[index] = ReadU32(table, index * 8);
             if (starts[index] >= source.Stream.Length || (index > 0 && starts[index] <= starts[index - 1]))
             {
-                throw new EBookDecodeException("the Palm database record table is damaged");
+                throw new EBookDamagedPalmRecordTableException();
             }
         }
 
@@ -91,7 +91,7 @@ internal static class MobipocketReader
             .ConfigureAwait(false);
         if (recordZero.Length < PalmDocHeaderBytes)
         {
-            throw new EBookDecodeException("the book header record is truncated");
+            throw new EBookTruncatedBookHeaderException();
         }
 
         var encryptionType = ReadU16(recordZero, 12);
@@ -420,7 +420,7 @@ internal static class MobipocketReader
     {
         if (count <= 0 || offset < 0 || offset + count > source.Stream.Length)
         {
-            throw new EBookDecodeException("the Palm database is truncated");
+            throw new EBookTruncatedPalmDatabaseException();
         }
 
         using var range = source.OpenFileStream(offset, count);
