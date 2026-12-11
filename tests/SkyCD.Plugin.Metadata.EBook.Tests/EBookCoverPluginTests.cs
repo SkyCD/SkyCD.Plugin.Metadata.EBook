@@ -294,14 +294,14 @@ public sealed class EBookCoverPluginTests
     public void Descriptor_RequiresBothOptionsForIndexTimePreviews()
     {
         var plugin = new EBookCoverPlugin();
-        Assert.Empty(plugin.FileExtensions);
+        Assert.Empty(plugin.SupportedExtensions);
 
         plugin.ApplySettings(EBookFixtures.Settings(extractCovers: true).ToDictionary());
-        Assert.NotEmpty(plugin.FileExtensions);
+        Assert.NotEmpty(plugin.SupportedExtensions);
         Assert.Equal([KnownPropertyKeys.CoverImage, KnownPropertyKeys.Thumbnail],
             plugin.OutputPropertyKeys);
 
         plugin.ApplySettings(EBookFixtures.Settings(extractCovers: false).ToDictionary());
-        Assert.Empty(plugin.FileExtensions);
+        Assert.Empty(plugin.SupportedExtensions);
     }
 }

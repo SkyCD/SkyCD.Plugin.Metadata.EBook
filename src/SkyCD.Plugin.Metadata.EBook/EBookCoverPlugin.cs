@@ -52,10 +52,10 @@ public sealed class EBookCoverPlugin : IMetadataGatherer, IPluginSettingsConsume
     public int OutputSchemaVersion => EBookSchema.PreviewSchemaVersion;
     public IReadOnlyList<string> OutputPropertyKeys => EBookSchema.PreviewPropertyKeys;
     public IReadOnlyDictionary<string, string>? OutputUnits => null;
-    public IReadOnlyList<string> FileExtensions => settings.CollectionEnabled && settings.ExtractCovers ? settings.Extensions : [];
-    public IReadOnlyList<string> FileContentTypes => settings.CollectionEnabled && settings.ExtractCovers ? EBookSchema.ContentTypes : [];
-    public int FilePriority => ProviderPriority;
-    public bool IsFileOptIn => false;
+    public IReadOnlyList<string> SupportedExtensions => settings.CollectionEnabled && settings.ExtractCovers ? settings.Extensions : [];
+    public IReadOnlyList<string> SupportedContentTypes => settings.CollectionEnabled && settings.ExtractCovers ? EBookSchema.ContentTypes : [];
+    public int GatheringPriority => ProviderPriority;
+    public bool IsOptIn => false;
 
     public void ApplySettings(IReadOnlyDictionary<string, string?> settings) =>
         this.settings = EBookSettings.From(settings);

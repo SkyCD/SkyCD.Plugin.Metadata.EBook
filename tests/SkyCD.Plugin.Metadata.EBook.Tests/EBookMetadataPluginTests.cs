@@ -23,9 +23,9 @@ public sealed class EBookMetadataPluginTests
     {
         var descriptor = new EBookMetadataPlugin();
 
-        Assert.Equal([".epub", ".ibook", ".mobi", ".prc", ".azw", ".azw3", ".fb2"], descriptor.FileExtensions);
-        Assert.Contains("application/epub+zip", descriptor.FileContentTypes);
-        Assert.Contains("application/x-mobipocket-ebook", descriptor.FileContentTypes);
+        Assert.Equal([".epub", ".ibook", ".mobi", ".prc", ".azw", ".azw3", ".fb2"], descriptor.SupportedExtensions);
+        Assert.Contains("application/epub+zip", descriptor.SupportedContentTypes);
+        Assert.Contains("application/x-mobipocket-ebook", descriptor.SupportedContentTypes);
         Assert.Equal("skycd.ebook.metadata", descriptor.OutputSchemaId);
         Assert.Equal(1, descriptor.OutputSchemaVersion);
     }
@@ -310,8 +310,8 @@ public sealed class EBookMetadataPluginTests
         var plugin = new EBookMetadataPlugin();
         plugin.ApplySettings(EBookFixtures.Settings(collectionEnabled: false).ToDictionary());
 
-        Assert.Empty(plugin.FileExtensions);
-        Assert.Empty(plugin.FileContentTypes);
+        Assert.Empty(plugin.SupportedExtensions);
+        Assert.Empty(plugin.SupportedContentTypes);
     }
 
     [Fact]

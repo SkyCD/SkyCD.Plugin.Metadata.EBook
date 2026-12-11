@@ -54,10 +54,10 @@ public sealed class EBookMetadataPlugin : IMetadataGatherer, IPluginSettingsCons
     public int OutputSchemaVersion => EBookSchema.MetadataSchemaVersion;
     public IReadOnlyList<string> OutputPropertyKeys => EBookSchema.MetadataPropertyKeys;
     public IReadOnlyDictionary<string, string>? OutputUnits => null;
-    public IReadOnlyList<string> FileExtensions => settings.CollectionEnabled ? settings.Extensions : [];
-    public IReadOnlyList<string> FileContentTypes => settings.CollectionEnabled ? EBookSchema.ContentTypes : [];
-    public int FilePriority => ProviderPriority;
-    public bool IsFileOptIn => false;
+    public IReadOnlyList<string> SupportedExtensions => settings.CollectionEnabled ? settings.Extensions : [];
+    public IReadOnlyList<string> SupportedContentTypes => settings.CollectionEnabled ? EBookSchema.ContentTypes : [];
+    public int GatheringPriority => ProviderPriority;
+    public bool IsOptIn => false;
 
     public void ApplySettings(IReadOnlyDictionary<string, string?> settings) =>
         this.settings = EBookSettings.From(settings);
