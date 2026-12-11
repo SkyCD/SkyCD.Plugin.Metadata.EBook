@@ -13,10 +13,8 @@ namespace SkyCD.Plugin.Metadata.EBook.Models;
 public static class EBookSchema
 {
     public const string MetadataSchemaId = "skycd.ebook.metadata";
-    public const int MetadataSchemaVersion = 1;
 
     public const string PreviewSchemaId = "skycd.ebook.preview";
-    public const int PreviewSchemaVersion = 2;
 
     /// <summary>The physical container detected from the bytes: <c>zip</c>, <c>palmdb</c> or <c>xml</c>.</summary>
     public const string Container = "Container";
@@ -71,23 +69,5 @@ public static class EBookSchema
         "application/x-fictionbook"
     ];
 
-    public static readonly IReadOnlyList<string> MetadataPropertyKeys = [
-        Container,
-        Format,
-        Title,
-        Authors,
-        KnownPropertyKeys.Tags,
-        Publisher,
-        Language,
-        Subject,
-        Description,
-        Identifier,
-        PublishedAt,
-        PublishedYear,
-        Protected,
-        KnownPropertyKeys.PreferredName
-    ];
-
     /// <summary>Preview results carry the cover image itself rather than values, so the schema is identity only.</summary>
-    public static readonly IReadOnlyList<string> PreviewPropertyKeys = [KnownPropertyKeys.CoverImage, KnownPropertyKeys.Thumbnail];
 }

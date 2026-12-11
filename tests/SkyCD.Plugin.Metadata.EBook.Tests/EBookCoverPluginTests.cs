@@ -298,8 +298,7 @@ public sealed class EBookCoverPluginTests
 
         plugin.ApplySettings(EBookFixtures.Settings(extractCovers: true).ToDictionary());
         Assert.NotEmpty(plugin.SupportedExtensions);
-        Assert.Equal([KnownPropertyKeys.CoverImage, KnownPropertyKeys.Thumbnail],
-            plugin.OutputPropertyKeys);
+
 
         plugin.ApplySettings(EBookFixtures.Settings(extractCovers: false).ToDictionary());
         Assert.Empty(plugin.SupportedExtensions);
