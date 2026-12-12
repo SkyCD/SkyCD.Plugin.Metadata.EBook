@@ -17,7 +17,7 @@
                   Content="Extract the cover image while indexing" />
         <StackPanel Spacing="{DynamicResource SkySpaceXxs}">
             <TextBlock Text="Cover size (longest edge, pixels)" FontWeight="SemiBold" />
-            <NumericUpDown
+            <input:SkyNumericUpDown
                            x:Name="CoverSizeBox"
                            Minimum="64"
                            Maximum="2048"
