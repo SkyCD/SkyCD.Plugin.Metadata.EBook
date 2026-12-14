@@ -7,9 +7,9 @@
         <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]"/>
     </ItemGroup>
     <ItemGroup>
-        <PackageReference Include="SkyCD.Plugin.Imaging" Version="0.1.0" GeneratePathProperty="true"/>
-        <None Include="$(PkgSkyCD_Plugin_Imaging)/LICENSE" Link="SkyCD.Plugin.Imaging.NOTICE.txt"
-              CopyToOutputDirectory="PreserveNewest" Pack="false" Condition="'$(PkgSkyCD_Plugin_Imaging)' != ''"/>
+        <PackageReference Include="SkyCD.Media.Imaging" Version="0.1.0" GeneratePathProperty="true"/>
+        <None Include="$(PkgSkyCD_Media_Imaging)/LICENSE" Link="SkyCD.Media.Imaging.NOTICE.txt"
+              CopyToOutputDirectory="PreserveNewest" Pack="false" Condition="'$(PkgSkyCD_Media_Imaging)' != ''"/>
         <PackageReference Include="SkiaSharp" Version="3.119.4"/>
         <PackageReference Include="Svg.Skia" Version="5.1.1"/>
         <!-- Configuration surface only; the extraction capabilities never touch UI types. -->

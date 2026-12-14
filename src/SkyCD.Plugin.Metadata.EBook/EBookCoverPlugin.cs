@@ -5,7 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Configuration;
 using SkyCD.SDK.Capabilities.Media;
-using SkyCD.Plugin.Imaging.Exceptions;
+using SkyCD.Media.Imaging.Exceptions;
 using SkyCD.Plugin.Metadata.EBook.Exceptions;
 using SkyCD.Plugin.Metadata.EBook.Export;
 using SkyCD.Plugin.Metadata.EBook.Models;
