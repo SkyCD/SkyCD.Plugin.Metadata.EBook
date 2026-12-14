@@ -3,7 +3,7 @@ using System.Threading;
 using SkyCD.Plugin.Metadata.EBook.Exceptions;
 using SkyCD.Plugin.Metadata.EBook.Models;
 using SkyCD.Plugin.Metadata.EBook.Parsing;
-using SkyCD.Plugin.Imaging;
+using SkyCD.Media.Imaging;
 
 namespace SkyCD.Plugin.Metadata.EBook.Export;
 
