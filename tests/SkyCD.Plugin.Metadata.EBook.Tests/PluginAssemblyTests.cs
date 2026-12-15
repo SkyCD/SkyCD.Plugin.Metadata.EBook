@@ -1,5 +1,5 @@
-using System.Reflection;
-using SkyCD.Testing;
+using SkyCD.SDK.Attributes;
+using SkyCD.SDK.Capabilities;
 using Xunit;
 
 namespace SkyCD.Plugin.Metadata.EBook.Tests;
@@ -9,8 +9,10 @@ public sealed class PluginAssemblyTests
     [Fact]
     public void AssemblyExposesPluginCapabilities()
     {
-        var metadata = PluginAssemblyMetadata.Inspect(Assembly.Load("SkyCD.Plugin.Metadata.EBook"));
-
-        Assert.NotEmpty(metadata.CapabilityTypes);
+        var assembly = System.Reflection.Assembly.Load("SkyCD.Plugin.Metadata.EBook");
+        Assert.Contains(assembly.GetTypes(), type => !type.IsAbstract &&
+            typeof(IPluginCapability).IsAssignableFrom(type));
+        Assert.Contains(assembly.GetCustomAttributesData(),
+            attribute => attribute.AttributeType == typeof(PluginIdAttribute));
     }
 }
