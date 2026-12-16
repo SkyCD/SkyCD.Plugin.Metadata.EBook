@@ -80,4 +80,4 @@ Open **Options → Plugins → eBook** (under **Metadata**) to adjust:
 
 ## License
 
-[MIT](LICENSE). Third-party component notices are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+Third-party component notices are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
