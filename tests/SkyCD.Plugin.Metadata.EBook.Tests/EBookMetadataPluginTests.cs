@@ -361,6 +361,80 @@ public sealed class EBookMetadataPluginTests
     }
 
     [Fact]
+    public async Task TooManyEpubEntries_YieldNoValues()
+    {
+        var book = EBookFixtures.Epub(cover: EBookFixtures.Jpeg(60, 90, SkiaSharp.SKColors.Teal));
+
+        var result = await EBookFixtures.ExtractMetadataAsync(
+            book, options: new EBookPluginOptions(maxArchiveEntries: 2));
+
+        Assert.Empty(result);
+    }
+
+    [Fact]
+    public async Task OversizedEpubPackageEntry_YieldsNoValuesBeforeParsing()
+    {
+        var book = EBookFixtures.Epub();
+
+        var result = await EBookFixtures.ExtractMetadataAsync(
+            book, options: new EBookPluginOptions(maxMetadataPartBytes: 128));
+
+        Assert.Empty(result);
+    }
+
+    [Fact]
+    public async Task HighlyCompressedOversizedEpubPackage_YieldsNoValues()
+    {
+        var opf = EBookFixtures.Epub2Opf + new string(' ', 3 * 1024 * 1024);
+        var book = EBookFixtures.Epub(opf);
+        Assert.True(book.Length < 1024 * 1024);
+
+        var result = await EBookFixtures.ExtractMetadataAsync(book);
+
+        Assert.Empty(result);
+    }
+
+    [Fact]
+    public async Task FictionBookDocumentTypeDeclarations_AreNotExpanded()
+    {
+        const string dtdFb2 = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <!DOCTYPE FictionBook [<!ENTITY secret "x">]>
+            <FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0">
+              <description>
+                <title-info>
+                  <book-title>&secret;</book-title>
+                </title-info>
+              </description>
+              <body/>
+            </FictionBook>
+            """;
+        var book = System.Text.Encoding.UTF8.GetBytes(dtdFb2);
+
+        var result = await EBookFixtures.ExtractMetadataAsync(book, ".fb2");
+
+        Assert.Empty(result);
+    }
+
+    [Fact]
+    public async Task FictionBookCover_WithWrappedBase64_IsDecoded()
+    {
+        var cover = EBookFixtures.Jpeg(120, 180, SkiaSharp.SKColors.Navy);
+        var encoded = Convert.ToBase64String(cover);
+        var wrapped = string.Join("\n", Enumerable.Range(0, (encoded.Length + 75) / 76)
+            .Select(index => encoded.Substring(index * 76, Math.Min(76, encoded.Length - (index * 76)))));
+        var book = System.Text.Encoding.UTF8.GetBytes(
+            EBookFixtures.Fb2Xml(cover).Replace(encoded, wrapped, StringComparison.Ordinal));
+
+        var result = await EBookFixtures.GenerateCoverAsync(
+            book, EBookFixtures.Settings(extractCovers: true), extension: ".fb2");
+
+        using var decoded = EBookFixtures.Decode(Assert.IsType<byte[]>(result));
+        Assert.Equal(120, decoded.Width);
+        Assert.Equal(180, decoded.Height);
+    }
+
+    [Fact]
     public async Task Progress_IsReportedAndEndsAtCompletion()
     {
         var reports = new List<double>();

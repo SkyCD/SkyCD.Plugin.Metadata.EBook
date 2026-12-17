@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using SkiaSharp;
 using SkyCD.SDK.Capabilities.Media;
+using SkyCD.Plugin.Metadata.EBook.Models;
 using Xunit;
 using SkyCD.TestSupport;
 
@@ -257,6 +258,17 @@ public sealed class EBookCoverPluginTests
         var book = EBookFixtures.Epub(cover: System.Text.Encoding.ASCII.GetBytes("this is not an image"));
 
         var result = await EBookFixtures.GenerateCoverAsync(book);
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task OversizedCoverEntry_IsIgnored()
+    {
+        var book = EBookFixtures.Epub(cover: EBookFixtures.Jpeg(600, 900, SKColors.Teal));
+
+        var result = await EBookFixtures.GenerateCoverAsync(
+            book, options: new EBookPluginOptions(maxCoverBytes: 128));
 
         Assert.Null(result);
     }
