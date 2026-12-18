@@ -68,6 +68,19 @@ Open **Options → Plugins → eBook** (under **Metadata**) to adjust:
 - **Supported extensions**: a semicolon-separated list of the file endings the plugin claims,
   default `.epub;.ibook;.mobi;.prc;.azw;.azw3;.fb2`.
 
+## License
+
+[MIT](LICENSE). Bundled dependencies retain their own licenses:
+
+- [Svg.Skia](third-party-licenses/Svg.Skia) (MIT)
+- [Svg.Animation](third-party-licenses/Svg.Animation) (MIT)
+- [Svg.Model](third-party-licenses/Svg.Model) (MIT)
+- [Svg.SceneGraph](third-party-licenses/Svg.SceneGraph) (MIT)
+- [Svg.Custom](third-party-licenses/Svg.Custom) (MS-PL)
+- [ShimSkiaSharp](third-party-licenses/ShimSkiaSharp) (MIT)
+- [ExCSS](third-party-licenses/ExCSS) (MIT)
+- [Fb2.Document](third-party-licenses/Fb2.Document) (MIT)
+
 ## Contributing
 
 - Report bugs and request features through [GitHub Issues](https://github.com/SkyCD/SkyCD.Plugin.Metadata.EBook/issues).
@@ -77,7 +90,3 @@ Open **Options → Plugins → eBook** (under **Metadata**) to adjust:
   the SkyCD GitHub Packages feed.
 - Build and test: `dotnet build src/SkyCD.Plugin.Metadata.EBook/SkyCD.Plugin.Metadata.EBook.csproj -c Release`
   and `dotnet test tests/SkyCD.Plugin.Metadata.EBook.Tests/SkyCD.Plugin.Metadata.EBook.Tests.csproj -c Release`.
-
-## License
-
-Third-party component notices are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
