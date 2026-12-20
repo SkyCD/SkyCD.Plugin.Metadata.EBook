@@ -13,7 +13,7 @@ public enum EBookNameSource
 
 /// <summary>
 /// User-facing options of the eBook plugin, persisted by the host's plugin configuration store and pushed
-/// into the extraction capabilities through <c>IPluginSettingsConsumer</c>. Every option has a default that
+/// into the extraction capabilities through the typed settings collection. Every option has a default that
 /// keeps a freshly installed plugin behaving predictably without opening the configuration surface.
 /// </summary>
 public sealed class EBookSettings
