@@ -33,9 +33,9 @@
       },
       "SkyCD.SDK": {
         "type": "Direct",
-        "requested": "[3.0.0-alpha.103, 3.0.0-alpha.103]",
-        "resolved": "3.0.0-alpha.103",
-        "contentHash": "/CgnEYqEWIyIZfY58a8ch7yAvrl2f6Cifk1RJoNFDYOvc35JF3OiHpyegQaZMwdsMocSl2cvVyx7APlB8WtsFA=="
+        "requested": "[3.0.0-alpha.113, 3.0.0-alpha.113]",
+        "resolved": "3.0.0-alpha.113",
+        "contentHash": "56HyNim9qHJLFjYZmoSqhUNEAhKQCRQ+XCwK7p/bQU9aOlnuMgL2x3oFk2DLTeV+pXMkvlGmZJrgs1mrp/8afg=="
       },
       "SkyCD.UI.Components": {
         "type": "Direct",
@@ -491,7 +491,7 @@
           "Fb2.Document": "[2.5.0, )",
           "SkiaSharp": "[3.119.4, )",
           "SkyCD.Media.Imaging": "[0.1.0, )",
-          "SkyCD.SDK": "[3.0.0-alpha.103, 3.0.0-alpha.103]",
+          "SkyCD.SDK": "[3.0.0-alpha.113, 3.0.0-alpha.113]",
           "SkyCD.Text.Encodings": "[1.0.0, )",
           "Svg.Skia": "[5.1.1, )"
         }
@@ -499,7 +499,7 @@
       "skycd.testsupport": {
         "type": "Project",
         "dependencies": {
-          "SkyCD.SDK": "[3.0.0-alpha.103, 3.0.0-alpha.103]",
+          "SkyCD.SDK": "[3.0.0-alpha.113, 3.0.0-alpha.113]",
           "SkyCD.Testing": "[3.0.0-alpha.7, 3.0.0-alpha.7]"
         }
       }
