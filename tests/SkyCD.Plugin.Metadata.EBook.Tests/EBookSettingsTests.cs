@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Configuration;
+using SkyCD.TestSupport;
 using Xunit;
 using SkyCD.Plugin.Metadata.EBook.Configuration;
 using SkyCD.Plugin.Metadata.EBook.Models;
@@ -124,47 +124,21 @@ public sealed class EBookSettingsTests
     }
 
     [Fact]
-    public async Task ConfigurationPlugin_ReturnsSettingsForItsOwnSurface()
+    public async Task ConfigurationPageDoesNotPersistWhenUnchanged()
     {
-        var plugin = new EBookConfigurationPlugin();
-        using var page = await plugin.CreatePageAsync(new PluginConfigurationRequest
-        {
-            ConfigurationId = "ebook.settings",
-            CurrentSettings = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
-            {
-                [EBookSettings.NameSourceKey] = "author",
-                [EBookSettings.CoverSizeKey] = "480"
-            }
-        });
-
-        var result = await page.AcceptAsync();
-        Assert.True(result.Success);
-        Assert.False(result.Canceled);
-        Assert.Equal("author", result.Settings[EBookSettings.NameSourceKey]);
-        Assert.Equal("480", result.Settings[EBookSettings.CoverSizeKey]);
-    }
-
-    [Fact]
-    public async Task ConfigurationPlugin_RejectsAForeignConfigurationId()
-    {
-        var plugin = new EBookConfigurationPlugin();
-        using var page = await plugin.CreatePageAsync(new PluginConfigurationRequest
-        {
-            ConfigurationId = "someone.else"
-        });
-
-        var result = await page.AcceptAsync();
-        Assert.False(result.Success);
-        Assert.Contains("someone.else", result.Error, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void ConfigurationPlugin_DescribesItsSurface()
-    {
-        var descriptor = Assert.Single(new EBookConfigurationPlugin().Configurations);
-
-        Assert.Equal("ebook.settings", descriptor.ConfigurationId);
-        Assert.Equal("eBook", descriptor.Title);
-        Assert.Equal("Metadata", descriptor.Group);
+        var database = new InMemoryPluginSettingsStorage();
+        var storage = database.GetSettingsCollection<EBookSettingsRecord, string>();
+        var original = EBookSettingsRecord.From(new Dictionary<string, string?> { [EBookSettings.CoverSizeKey] = "480" });
+        storage.Save(original);
+        var plugin = new EBookConfigurationPlugin(database);
+        var descriptor = Assert.Single(plugin.ConfigurationPages);
+        Assert.Equal("ebook.settings", descriptor.Key);
+        Assert.Equal("eBook", descriptor.Value.Title);
+        Assert.Equal("Metadata", descriptor.Value.Group);
+        using var page = await descriptor.Value.CreatePageAsync();
+        Assert.False(page.IsChanged);
+        Assert.True(await page.ValidateAsync());
+        await page.CommitAsync();
+        Assert.Equal(original, storage.Get());
     }
 }

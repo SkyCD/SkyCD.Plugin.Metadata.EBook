@@ -2,7 +2,8 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using SkyCD.Plugin.Metadata.EBook.Configuration;
-using SkyCD.SDK.Capabilities.Configuration;
+using SkyCD.Plugin.Metadata.EBook.Models;
+using SkyCD.TestSupport;
 using Xunit;
 
 namespace SkyCD.Plugin.Metadata.EBook.Ui.Tests;
@@ -12,17 +13,18 @@ public sealed class ConfigurationViewTests
     [AvaloniaFact]
     public async Task AcceptReturnsTheEditedSetting()
     {
-        var capability = new EBookConfigurationPlugin();
-        using var page = await capability.CreatePageAsync(new PluginConfigurationRequest
-        {
-            ConfigurationId = Assert.Single(capability.Configurations).ConfigurationId
-        }, TestContext.Current.CancellationToken);
+        var database = new InMemoryPluginSettingsStorage();
+        var storage = database.GetSettingsCollection<EBookSettingsRecord, string>();
+        var capability = new EBookConfigurationPlugin(database);
+        using var page = await Assert.Single(capability.ConfigurationPages).Value.CreatePageAsync(TestContext.Current.CancellationToken);
 
         var view = Assert.IsAssignableFrom<UserControl>(page.Content);
         view.FindControl<TextBox>("ExtensionsTextBox")!.Text = ".epub";
-        var result = await page.AcceptAsync(TestContext.Current.CancellationToken);
+        Assert.True(page.IsChanged);
+        Assert.True(await page.ValidateAsync(TestContext.Current.CancellationToken));
+        await page.CommitAsync(TestContext.Current.CancellationToken);
+        Assert.False(page.IsChanged);
 
-        Assert.True(result.Success, result.Error);
-        Assert.Equal(".epub", result.Settings["extensions"]);
+        Assert.Equal(".epub", storage.Get().Extensions);
     }
 }
