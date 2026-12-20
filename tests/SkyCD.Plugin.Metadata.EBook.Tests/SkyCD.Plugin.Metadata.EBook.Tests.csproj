@@ -15,7 +15,10 @@
         <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]"/>
     </ItemGroup>
     <ItemGroup>
-        <PackageReference Include="SkyCD.Testing" Version="[3.0.0-alpha.4]" />
+        <PackageReference Include="SkyCD.Testing" Version="[3.0.0-alpha.7]" />
         <ProjectReference Include="../../src/SkyCD.Plugin.Metadata.EBook/SkyCD.Plugin.Metadata.EBook.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="$(SkyCDHostRoot)/tests/SkyCD.TestSupport/SkyCD.TestSupport.csproj" />
     </ItemGroup>
 </Project>

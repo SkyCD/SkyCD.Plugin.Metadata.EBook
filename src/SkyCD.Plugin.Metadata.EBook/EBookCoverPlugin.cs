@@ -3,7 +3,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Configuration;
+using SkyCD.SDK.Collections;
+using SkyCD.SDK.Services;
 using SkyCD.SDK.Capabilities.Media;
 using SkyCD.Media.Imaging.Exceptions;
 using SkyCD.Plugin.Metadata.EBook.Exceptions;
@@ -20,7 +21,7 @@ namespace SkyCD.Plugin.Metadata.EBook;
 /// <remarks>
 /// A book without a cover, an unreadable or oversized image and a disabled option all yield no preview. Extraction of metadata is never affected by a cover failure.
 /// </remarks>
-public sealed class EBookCoverPlugin : IMetadataGatherer, IPluginSettingsConsumer
+public sealed class EBookCoverPlugin : IMetadataGatherer, IDisposable
 {
     public string SourceId => EBookSchema.PreviewSchemaId;
     public string DisplayName => "E Book Cover";
@@ -35,11 +36,18 @@ public sealed class EBookCoverPlugin : IMetadataGatherer, IPluginSettingsConsume
     private const string CoverContentType = "image/jpeg";
 
     private readonly EBookPluginOptions options;
-    private EBookSettings settings = EBookSettings.Default;
+    private volatile EBookSettings settings = EBookSettings.Default;
+    private readonly IPluginSettingsCollection<EBookSettingsRecord, string>? storedSettings;
 
-    public EBookCoverPlugin()
+    public EBookCoverPlugin(IPluginDatabaseService? database = null)
         : this(EBookPluginOptions.Default)
     {
+        if (database is not null)
+        {
+            storedSettings = database.GetSettingsCollection<EBookSettingsRecord, string>();
+            OnSettingsChanged(this, storedSettings.Get());
+            storedSettings.Changed += OnSettingsChanged;
+        }
     }
 
     public EBookCoverPlugin(EBookPluginOptions options)
@@ -54,6 +62,13 @@ public sealed class EBookCoverPlugin : IMetadataGatherer, IPluginSettingsConsume
 
     public void ApplySettings(IReadOnlyDictionary<string, string?> settings) =>
         this.settings = EBookSettings.From(settings);
+
+    private void OnSettingsChanged(object? sender, EBookSettingsRecord value) => ApplySettings(value.ToDictionary());
+
+    public void Dispose()
+    {
+        if (storedSettings is not null) storedSettings.Changed -= OnSettingsChanged;
+    }
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
