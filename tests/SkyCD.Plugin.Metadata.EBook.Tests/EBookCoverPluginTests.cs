@@ -1,11 +1,11 @@
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using SkiaSharp;
-using SkyCD.SDK.Capabilities.Media;
+
 using SkyCD.Plugin.Metadata.EBook.Models;
 using Xunit;
 using SkyCD.TestSupport;
