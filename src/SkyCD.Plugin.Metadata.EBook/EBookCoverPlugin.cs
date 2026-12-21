@@ -1,11 +1,10 @@
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Collections;
-using SkyCD.SDK.Services;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Database.PluginData;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.Media.Imaging.Exceptions;
 using SkyCD.Plugin.Metadata.EBook.Exceptions;
 using SkyCD.Plugin.Metadata.EBook.Export;
@@ -21,7 +20,7 @@ namespace SkyCD.Plugin.Metadata.EBook;
 /// <remarks>
 /// A book without a cover, an unreadable or oversized image and a disabled option all yield no preview. Extraction of metadata is never affected by a cover failure.
 /// </remarks>
-public sealed class EBookCoverPlugin : IMetadataGatherer, IDisposable
+public sealed class EBookCoverPlugin : IMetadataGathererCapability, IDisposable
 {
     public string SourceId => EBookSchema.PreviewSchemaId;
     public string DisplayName => "E Book Cover";

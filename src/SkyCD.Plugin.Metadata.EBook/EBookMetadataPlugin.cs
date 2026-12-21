@@ -1,11 +1,10 @@
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Collections;
-using SkyCD.SDK.Services;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Database.PluginData;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.Plugin.Metadata.EBook.Exceptions;
 using SkyCD.Plugin.Metadata.EBook.Models;
 using SkyCD.Plugin.Metadata.EBook.Parsing;
@@ -24,7 +23,7 @@ namespace SkyCD.Plugin.Metadata.EBook;
 /// book. The catalogued file name is never rewritten here; the preferred name travels as metadata and the
 /// host decides how to present it.
 /// </remarks>
-public sealed class EBookMetadataPlugin : IMetadataGatherer, IDisposable
+public sealed class EBookMetadataPlugin : IMetadataGathererCapability, IDisposable
 {
     public string SourceId => EBookSchema.MetadataSchemaId;
     public string DisplayName => "E Book Metadata";

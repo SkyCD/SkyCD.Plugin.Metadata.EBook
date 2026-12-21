@@ -1,6 +1,6 @@
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System.Collections.Generic;
-using SkyCD.SDK.Capabilities.Media;
+
 using SkyCD.Plugin.Metadata.EBook.Parsing;
 
 namespace SkyCD.Plugin.Metadata.EBook.Models;

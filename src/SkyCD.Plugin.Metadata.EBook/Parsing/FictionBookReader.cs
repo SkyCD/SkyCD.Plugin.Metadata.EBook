@@ -9,7 +9,7 @@ using Fb2.Document.Exceptions;
 using Fb2.Document.LoadingOptions;
 using Fb2.Document.Models;
 using Fb2.Document.Models.Base;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.Plugin.Metadata.EBook.Exceptions;
 using SkyCD.Plugin.Metadata.EBook.Models;
 
